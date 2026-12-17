@@ -1,0 +1,7 @@
+build/
+debian/.debhelper/
+debian/fine/
+debian/files
+debian/*.log
+debian/*.substvars
+debian/debhelper-build-stamp

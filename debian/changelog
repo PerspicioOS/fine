@@ -1,0 +1,7 @@
+fine (0.1.0) unstable; urgency=medium
+
+  * Primeira versão: navegação, grade e lista, busca, copiar/recortar/colar,
+    renomear, nova pasta, lixeira (restaurar, excluir, esvaziar), pendrives e
+    discos externos com ejetar, tema claro/escuro, abrir pasta pela linha de comando.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Wed, 16 Dec 2026 12:00:00 -0300

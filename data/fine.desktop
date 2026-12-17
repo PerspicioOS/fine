@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Fine
+GenericName=File Manager
+GenericName[pt_BR]=Gerenciador de arquivos
+Comment=Simple and light file manager
+Comment[pt_BR]=Gerenciador de arquivos simples e leve do Perspicio OS
+Exec=fine %U
+Icon=fine
+Terminal=false
+StartupNotify=true
+StartupWMClass=fine
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;
+Keywords=files;folders;arquivos;pastas;
