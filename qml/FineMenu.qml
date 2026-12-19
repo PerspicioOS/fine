@@ -3,6 +3,7 @@ import QtQuick.Controls
 
 Menu {
     padding: 6
+    delegate: FineMenuItem {}
     background: Rectangle {
         implicitWidth: 230
         radius: 14

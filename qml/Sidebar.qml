@@ -11,6 +11,7 @@ Rectangle {
     signal placeClicked(string path)
     signal deviceClicked(var device)
     signal ejectClicked(string objectPath)
+    signal itemsDropped(string path, var urls)   // itens soltos aqui (urls vazio = seleção desta janela)
 
     color: Theme.sidebarBg
     topLeftRadius: cornerRadius
@@ -56,7 +57,19 @@ Rectangle {
                 width: parent.width
                 height: 38
                 radius: Theme.itemRadius
-                color: current ? Theme.selected : (hover.hovered ? Theme.hover : "transparent")
+                color: (placeDrop.containsDrag || current) ? Theme.selected
+                                                           : (hover.hovered ? Theme.hover : "transparent")
+                border.width: placeDrop.containsDrag ? 2 : 0
+                border.color: Theme.accent
+
+                DropArea {
+                    id: placeDrop
+                    anchors.fill: parent
+                    onDropped: drop => {
+                        drop.acceptProposedAction()
+                        root.itemsDropped(modelData.path, drop.hasUrls ? drop.urls : [])
+                    }
+                }
 
                 RowLayout {
                     anchors.fill: parent
@@ -115,7 +128,20 @@ Rectangle {
                 width: parent.width
                 height: 38
                 radius: Theme.itemRadius
-                color: current ? Theme.selected : (rowArea.containsMouse ? Theme.hover : "transparent")
+                color: (devDrop.containsDrag || current) ? Theme.selected
+                                                         : (rowArea.containsMouse ? Theme.hover : "transparent")
+                border.width: devDrop.containsDrag ? 2 : 0
+                border.color: Theme.accent
+
+                DropArea {
+                    id: devDrop
+                    anchors.fill: parent
+                    enabled: dev.modelData.mounted
+                    onDropped: drop => {
+                        drop.acceptProposedAction()
+                        root.itemsDropped(dev.modelData.path, drop.hasUrls ? drop.urls : [])
+                    }
+                }
 
                 MouseArea {
                     id: rowArea

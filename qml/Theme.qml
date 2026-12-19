@@ -7,6 +7,9 @@ QtObject {
 
     property SystemPalette pal: SystemPalette { colorGroup: SystemPalette.Active }
 
+    // Ligado pelo Main.qml quando o KWin está desfocando o fundo da janela
+    property bool blur: false
+
     readonly property bool dark: pal.window.hslLightness < 0.5
     readonly property color accent: pal.highlight
 
@@ -15,8 +18,8 @@ QtObject {
     readonly property int itemRadius: 10
 
     // Fundo translúcido (efeito "vidro")
-    readonly property color windowBg: dark ? Qt.rgba(0.09, 0.10, 0.12, 0.82)
-                                           : Qt.rgba(0.97, 0.97, 0.98, 0.82)
+    readonly property color windowBg: dark ? Qt.rgba(0.09, 0.10, 0.12, blur ? 0.74 : 0.95)
+                                           : Qt.rgba(0.97, 0.97, 0.98, blur ? 0.74 : 0.95)
     readonly property color sidebarBg: dark ? Qt.rgba(1, 1, 1, 0.05)
                                             : Qt.rgba(0, 0, 0, 0.035)
     readonly property color hover: dark ? Qt.rgba(1, 1, 1, 0.08)

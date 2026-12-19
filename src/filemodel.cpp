@@ -1,6 +1,7 @@
 #include "filemodel.h"
 
 #include <QDesktopServices>
+#include <algorithm>
 #include <QDir>
 #include <QLocale>
 #include <QMimeDatabase>
@@ -101,6 +102,10 @@ void FileModel::navigate(const QString &path, bool addToHistory)
 
     if (!m_path.isEmpty())
         m_watcher.removePath(m_path);
+    if (!m_extraWatched.isEmpty()) {
+        m_watcher.removePaths(m_extraWatched);
+        m_extraWatched.clear();
+    }
     m_path = clean;
     m_watcher.addPath(m_path);
 
@@ -129,8 +134,28 @@ void FileModel::load()
     if (m_showHidden)
         filters |= QDir::Hidden;
 
-    const QFileInfoList list = dir.entryInfoList(
+    QFileInfoList list = dir.entryInfoList(
         filters, QDir::DirsFirst | QDir::IgnoreCase | QDir::Name);
+
+    // A Lixeira também mostra o que foi apagado de pendrives e discos externos
+    if (m_path == FileOperations::trashFilesDir()) {
+        bool merged = false;
+        for (const QString &extra : FileOperations::trashFilesDirs()) {
+            if (extra == m_path)
+                continue;
+            list += QDir(extra).entryInfoList(filters);
+            if (!m_extraWatched.contains(extra) && m_watcher.addPath(extra))
+                m_extraWatched << extra;
+            merged = true;
+        }
+        if (merged) {
+            std::sort(list.begin(), list.end(), [](const QFileInfo &a, const QFileInfo &b) {
+                if (a.isDir() != b.isDir())
+                    return a.isDir();
+                return a.fileName().compare(b.fileName(), Qt::CaseInsensitive) < 0;
+            });
+        }
+    }
 
     static QMimeDatabase mimeDb;
     const QLocale locale;
@@ -225,4 +250,12 @@ int FileModel::indexOfPath(const QString &path) const
         if (m_entries.at(i).path == clean)
             return i;
     return -1;
+}
+
+QStringList FileModel::urlsAt(const QVariantList &rows) const
+{
+    QStringList urls;
+    for (const QString &path : pathsAt(rows))
+        urls << QString::fromLatin1(QUrl::fromLocalFile(path).toEncoded());
+    return urls;
 }

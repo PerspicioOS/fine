@@ -58,6 +58,7 @@ public:
     Q_INVOKABLE QString nameAt(int row) const;
     Q_INVOKABLE bool isDirAt(int row) const;
     Q_INVOKABLE int indexOfPath(const QString &path) const;
+    Q_INVOKABLE QStringList urlsAt(const QVariantList &rows) const;   // file:// para arrastar
 
 signals:
     void pathChanged();
@@ -86,5 +87,6 @@ private:
     QStringList m_history;
     int m_historyPos = -1;
     QFileSystemWatcher m_watcher;
+    QStringList m_extraWatched;   // lixeiras de discos externos (quando a Lixeira está aberta)
     QTimer m_refreshTimer;
 };

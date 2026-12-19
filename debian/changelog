@@ -1,3 +1,34 @@
+fine (0.1.3) unstable; urgency=medium
+
+  * Mover para…, Copiar para… e Extrair para…: agora dá para navegar pelas
+    pastas (entrar nas subpastas e voltar) antes de escolher o destino.
+  * Aviso de nome repetido ao copiar, mover e extrair: Substituir, Manter os
+    dois, Ignorar ou Cancelar, com a opção de repetir para os próximos itens.
+    Ao substituir, o item antigo só é apagado depois que o novo chegou inteiro.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sat, 19 Dec 2026 14:00:00 -0300
+
+fine (0.1.2) unstable; urgency=medium
+
+  * Novo arquivo no menu do botão direito: nota, documento,
+    planilha e apresentação.
+  * Abrir com: escolhe outro aplicativo (lista dos recomendados e "Outro
+    aplicativo…" com busca e opção de torná-lo o padrão).
+  * Extrair aqui / Extrair para… (zip, tar, 7z, rar, iso…) e Compactar (gera .zip).
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sat, 19 Dec 2026 13:00:00 -0300
+
+fine (0.1.1) unstable; urgency=medium
+
+  * Corrige Ctrl+clique (seleção de vários itens) e o clique no fundo da pasta.
+  * Seleção por retângulo (arrastar no espaço vazio).
+  * Zoom dos ícones: controle deslizante, Ctrl + roda do mouse, Ctrl + / Ctrl - e Ctrl 0.
+  * Arrastar para mover/copiar: mesmo volume move, outro volume copia; Ctrl copia, Shift move.
+  * Arrastar para fora da janela: soltar em outra janela do Fine ou em outros programas.
+  * Lembra o zoom, o modo grade/lista e os arquivos ocultos entre aberturas.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sat, 19 Dec 2026 12:00:00 -0300
+
 fine (0.1.0) unstable; urgency=medium
 
   * Primeira versão: navegação, grade e lista, busca, copiar/recortar/colar,
