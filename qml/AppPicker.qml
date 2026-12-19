@@ -1,9 +1,10 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Perspicio.UI
 
 // "Abrir com > Outro aplicativo…": lista todos os aplicativos instalados.
-Popup {
+GlassDialog {
     id: dlg
 
     property var paths: []
@@ -26,22 +27,9 @@ Popup {
         return apps.filter(function (a) { return a.name.toLowerCase().indexOf(q) >= 0 })
     }
 
-    parent: Overlay.overlay
-    anchors.centerIn: parent
     width: 400
     height: Math.min(520, (parent ? parent.height : 520) - 60)
-    modal: true
-    focus: true
     padding: 18
-    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-
-    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.30); radius: Theme.radius }
-
-    background: Rectangle {
-        radius: 20
-        color: Theme.menuBg
-        border.color: Theme.border
-    }
 
     contentItem: ColumnLayout {
         spacing: 10
@@ -49,7 +37,7 @@ Popup {
         Text {
             text: qsTr("Abrir «%1» com…").arg(dlg.fileName)
             color: Theme.text
-            font.pixelSize: 17
+            font.pixelSize: Theme.fontTitle
             font.weight: Font.DemiBold
             Layout.leftMargin: 4
             Layout.fillWidth: true
@@ -61,9 +49,9 @@ Popup {
             Layout.fillWidth: true
             placeholderText: qsTr("Procurar aplicativo")
             color: Theme.text
-            font.pixelSize: 14
+            font.pixelSize: Theme.fontBody
             leftPadding: 12
-            background: Rectangle { radius: 10; color: Theme.fieldBg }
+            background: Rectangle { radius: Theme.itemRadius; color: Theme.fieldBg }
         }
 
         ListView {
@@ -99,7 +87,7 @@ Popup {
                     Text {
                         text: modelData.name
                         color: Theme.text
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fontBody
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -119,14 +107,14 @@ Popup {
                 visible: dlg.shown.length === 0
                 text: qsTr("Nenhum aplicativo encontrado")
                 color: Theme.subtext
-                font.pixelSize: 13
+                font.pixelSize: Theme.fontSmall
             }
         }
 
         CheckBox {
             id: always
             text: qsTr("Sempre usar este aplicativo para este tipo de arquivo")
-            font.pixelSize: 13
+            font.pixelSize: Theme.fontSmall
             contentItem: Text {
                 text: always.text
                 color: Theme.text

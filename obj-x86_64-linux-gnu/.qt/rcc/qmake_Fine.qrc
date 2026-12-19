@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/qt/qml/Fine">
+    <file alias="qmldir">/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/Fine/qmldir</file>
+  </qresource>
+</RCC>
+

@@ -1,9 +1,10 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Perspicio.UI
 
 // "Mover para…", "Copiar para…", "Extrair para…": navega pelas pastas e escolhe o destino.
-Popup {
+GlassDialog {
     id: dlg
 
     property string title
@@ -44,21 +45,8 @@ Popup {
         openFolder(idx <= 0 ? "/" : current.substring(0, idx))
     }
 
-    parent: Overlay.overlay
-    anchors.centerIn: parent
     width: 400
-    modal: true
-    focus: true
     padding: 18
-    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-
-    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.30); radius: Theme.radius }
-
-    background: Rectangle {
-        radius: 20
-        color: Theme.menuBg
-        border.color: Theme.border
-    }
 
     contentItem: ColumnLayout {
         spacing: 10
@@ -66,7 +54,7 @@ Popup {
         Text {
             text: dlg.title
             color: Theme.text
-            font.pixelSize: 17
+            font.pixelSize: Theme.fontTitle
             font.weight: Font.DemiBold
             Layout.leftMargin: 4
             Layout.fillWidth: true
@@ -102,7 +90,7 @@ Popup {
                 Layout.fillWidth: true
                 text: dlg.current
                 color: Theme.subtext
-                font.pixelSize: 13
+                font.pixelSize: Theme.fontSmall
                 elide: Text.ElideMiddle
             }
         }
@@ -138,14 +126,14 @@ Popup {
                     Text {
                         text: modelData.name
                         color: Theme.text
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fontBody
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
                     Text {
                         text: "\u203A"
                         color: Theme.subtext
-                        font.pixelSize: 18
+                        font.pixelSize: Theme.fontMenuArrow
                     }
                 }
 
@@ -163,7 +151,7 @@ Popup {
                 visible: dlg.current !== "" && dlg.folders.length === 0
                 text: qsTr("Nenhuma subpasta aqui")
                 color: Theme.subtext
-                font.pixelSize: 13
+                font.pixelSize: Theme.fontSmall
             }
         }
 
@@ -173,7 +161,7 @@ Popup {
             visible: dlg.current === ""
             text: qsTr("Clique numa pasta para abri-la e escolher o destino.")
             color: Theme.subtext
-            font.pixelSize: 12
+            font.pixelSize: Theme.fontCaption
             wrapMode: Text.WordWrap
         }
 

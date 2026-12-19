@@ -1,0 +1,46 @@
+{
+    "classes": [
+        {
+            "classInfos": [
+                {
+                    "name": "QML.Element",
+                    "value": "auto"
+                }
+            ],
+            "className": "DragHelper",
+            "lineNumber": 9,
+            "methods": [
+                {
+                    "access": "public",
+                    "arguments": [
+                        {
+                            "name": "source",
+                            "type": "QQuickItem*"
+                        },
+                        {
+                            "name": "urls",
+                            "type": "QStringList"
+                        },
+                        {
+                            "name": "label",
+                            "type": "QString"
+                        }
+                    ],
+                    "index": 0,
+                    "name": "start",
+                    "returnType": "int"
+                }
+            ],
+            "object": true,
+            "qualifiedClassName": "DragHelper",
+            "superClasses": [
+                {
+                    "access": "public",
+                    "name": "QObject"
+                }
+            ]
+        }
+    ],
+    "inputFile": "draghelper.h",
+    "outputRevision": 68
+}

@@ -1,0 +1,10 @@
+<RCC>
+  <qresource prefix="/templates">
+    <file alias="blank.odt">/home/debian/Downloads/fine-repo/data/templates/blank.odt</file>
+    <file alias="blank.ods">/home/debian/Downloads/fine-repo/data/templates/blank.ods</file>
+    <file alias="blank.odp">/home/debian/Downloads/fine-repo/data/templates/blank.odp</file>
+    <file alias="blank.docx">/home/debian/Downloads/fine-repo/data/templates/blank.docx</file>
+    <file alias="blank.xlsx">/home/debian/Downloads/fine-repo/data/templates/blank.xlsx</file>
+  </qresource>
+</RCC>
+

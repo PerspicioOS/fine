@@ -1,0 +1,16 @@
+-rootPath
+/home/debian/Downloads/fine-repo
+-cmake-output
+-output-file
+/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/.qt/qml_imports/fine_build.cmake
+-importPath
+/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/Fine
+-importPath
+/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu
+-importPath
+/usr/lib/x86_64-linux-gnu/qt6/qml
+-qrcFiles
+/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/.qt/rcc/qmake_Fine.qrc
+/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/.qt/rcc/fine_raw_qml_0.qrc
+/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/.qt/rcc/templates.qrc
+/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/.qt/rcc/fine_translations.qrc

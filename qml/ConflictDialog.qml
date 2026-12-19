@@ -1,9 +1,10 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Perspicio.UI
 
 // "Já existe um item com esse nome": substituir, manter os dois, ignorar ou cancelar.
-Popup {
+GlassDialog {
     id: dlg
 
     property string itemName
@@ -35,21 +36,8 @@ Popup {
     // Fechar de outro jeito (Esc) = cancelar
     onClosed: if (!answered) { answered = true; answer("cancel", false) }
 
-    parent: Overlay.overlay
-    anchors.centerIn: parent
     width: 520
-    modal: true
-    focus: true
-    padding: 22
     closePolicy: Popup.CloseOnEscape
-
-    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.30); radius: Theme.radius }
-
-    background: Rectangle {
-        radius: 20
-        color: Theme.menuBg
-        border.color: Theme.border
-    }
 
     contentItem: ColumnLayout {
         spacing: 12
@@ -60,7 +48,7 @@ Popup {
                   : dlg.isDir ? qsTr("Já existe uma pasta com esse nome")
                               : qsTr("Já existe um arquivo com esse nome")
             color: Theme.text
-            font.pixelSize: 17
+            font.pixelSize: Theme.fontTitle
             font.weight: Font.DemiBold
             wrapMode: Text.WordWrap
         }
@@ -76,7 +64,7 @@ Popup {
                     : qsTr("O arquivo «%1» já existe em «%2». O que você quer fazer?")
                           .arg(dlg.itemName).arg(dlg.folderName)
             color: Theme.subtext
-            font.pixelSize: 13
+            font.pixelSize: Theme.fontSmall
             wrapMode: Text.WordWrap
         }
 
@@ -88,7 +76,7 @@ Popup {
             contentItem: Text {
                 text: all.text
                 color: Theme.text
-                font.pixelSize: 13
+                font.pixelSize: Theme.fontSmall
                 leftPadding: all.indicator.width + 8
                 verticalAlignment: Text.AlignVCenter
             }

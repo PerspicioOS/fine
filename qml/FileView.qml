@@ -1,4 +1,5 @@
 import QtQuick
+import Perspicio.UI
 import QtQuick.Controls
 import QtQuick.Layouts
 import Fine
@@ -176,8 +177,8 @@ Item {
             id: dragLabel
             anchors.centerIn: parent
             width: Math.min(implicitWidth, 280)
-            color: Theme.pal.highlightedText
-            font.pixelSize: 13
+            color: Theme.accentText
+            font.pixelSize: Theme.fontSmall
             font.weight: Font.DemiBold
             text: root.selection.length > 1
                   ? qsTr("%1 itens").arg(root.selection.length)
@@ -254,7 +255,7 @@ Item {
                         width: parent.width
                         text: cell.name
                         color: Theme.text
-                        font.pixelSize: root.iconSize >= 96 ? 14 : 13
+                        font.pixelSize: root.iconSize >= 96 ? Theme.fontBody : Theme.fontSmall
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WrapAnywhere
                         maximumLineCount: 2
@@ -355,21 +356,21 @@ Item {
                 Text {
                     text: row.name
                     color: Theme.text
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.fontBody
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
                 Text {
                     text: row.sizeText
                     color: Theme.subtext
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fontSmall
                     horizontalAlignment: Text.AlignRight
                     Layout.preferredWidth: 90
                 }
                 Text {
                     text: row.modified
                     color: Theme.subtext
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fontSmall
                     Layout.preferredWidth: 140
                 }
             }
@@ -433,6 +434,6 @@ Item {
         text: root.model && root.model.filter.length > 0 ? qsTr("Nada encontrado")
                                                          : root.emptyText
         color: Theme.subtext
-        font.pixelSize: 15
+        font.pixelSize: Theme.fontLarge
     }
 }

@@ -1,4 +1,5 @@
 import QtQuick
+import Perspicio.UI
 
 // Pasta no estilo macOS: painel de trás com aba, painel da frente mais claro,
 // cantos suaves (não exagerados) e um brilho fino na borda.

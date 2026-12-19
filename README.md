@@ -1,10 +1,19 @@
-# Fine — gerenciador de arquivos do Perspicio OS  (v0.1.3)
+# Fine — gerenciador de arquivos do Perspicio OS  (v0.1.4)
 
 C++ / Qt 6 (QML). Requer Qt >= 6.7 (o Debian 13 traz 6.8).
 
+A aparência (tema claro e escuro, janela Liquid Glass com desfoque, menus, botões, diálogos,
+barra lateral) vem do **Perspicio UI** (`import Perspicio.UI`), a biblioteca compartilhada do
+Perspicio OS: https://github.com/PerspicioOS/perspicio-ui. O Fine guarda só o que é de
+gerenciador de arquivos (modelos de pastas, operações, dispositivos, locais, navegação).
+
+## Antes de compilar: instale o Perspicio UI
+    cd perspicio-ui && ./build-deb.sh
+    sudo apt install ../qml6-module-perspicio-ui_*.deb
+
 ## Gerar o pacote .deb (Debian 13)
     ./build-deb.sh
-    sudo apt install ../fine_0.1.1_amd64.deb
+    sudo apt install ../fine_0.1.4_amd64.deb
 
 O script instala o necessário para compilar, gera o pacote na pasta acima e
 corrige datas de arquivos (evita erro de relógio ao descompactar o zip).
@@ -13,7 +22,8 @@ corrige datas de arquivos (evita erro de relógio ao descompactar o zip).
     sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev \
         qt6-declarative-dev-tools qml6-module-qtquick qml6-module-qtquick-controls \
         qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-templates \
-        qml6-module-qtqml-workerscript breeze-icon-theme udisks2 libkf6windowsystem-dev
+        qml6-module-qtqml-workerscript qt6-tools-dev qt6-l10n-tools breeze-icon-theme udisks2
+    # e o pacote qml6-module-perspicio-ui (veja acima)
     cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
     cmake --build build
     ./build/fine            # ou: ./build/fine /caminho/da/pasta
@@ -45,6 +55,15 @@ Clique direito abre o menu.
 - Menu de clique direito: "Mover para…" e "Copiar para…" (escolhe o destino numa lista).
 - Recortar (Ctrl+X) + Colar (Ctrl+V) também move.
 
+## Abrir no terminal
+Botão direito numa pasta, ou no espaço vazio (abre na pasta atual) > **Abrir no terminal**.
+O Fine usa o terminal padrão do usuário, nesta ordem: o escolhido nas configurações do KDE,
+`xdg-terminal-exec`, `perspicio-terminal` (futuro terminal nativo), `x-terminal-emulator` (Debian) e uma
+lista de emuladores conhecidos (Konsole, GNOME Terminal, Xfce Terminal, Kitty, Alacritty, Foot, WezTerm,
+Tilix, Terminator, xterm…). Nenhum é obrigatório; sem terminal instalado o Fine mostra um aviso.
+O terminal é iniciado sem shell intermediário (o caminho é passado como argumento), em qualquer pasta
+local, com espaços, acentos ou caracteres especiais no nome.
+
 ## Novo arquivo, Abrir com e Extrair
 - Botão direito no espaço vazio > **Novo arquivo**: nota, documento, planilha e apresentação
   (formatos abertos do LibreOffice, que o Word e o Excel também abrem). O arquivo já nasce selecionado
@@ -73,9 +92,13 @@ Aparecem em "Dispositivos" (via UDisks2). Clique para abrir (monta se preciso); 
 ejetar desmonta e desliga com segurança.
 
 ## Licença
-O arquivo debian/copyright indica GPL-3+ como ponto de partida; troque se quiser outra.
+**MIT** — veja [LICENSE](LICENSE). Copyright (c) 2026 Perspicio OS. Antes da 0.1.4 o código do Fine
+usava GPL-3+ como ponto de partida; a mudança para MIT vale para todo o código original do projeto
+(todo ele é de autoria do Perspicio OS; o Fine não contém código de terceiros). Qt e as demais
+bibliotecas continuam com as suas próprias licenças.
 
 ## Fundo desfocado
 No KDE/KWin o Fine pede o efeito de desfoque ("vidro fosco") atrás da janela. Se o efeito estiver
 desligado em Configurações > Efeitos da área de trabalho > Desfoque, o Fine usa um fundo mais
-firme automaticamente. Para compilar sem isso: -DFINE_BLUR=OFF.
+firme automaticamente. O desfoque é feito pela janela do Perspicio UI (a opção `PERSPICIO_UI_BLUR`
+fica na compilação da biblioteca, não do Fine).

@@ -9,7 +9,9 @@ Build-Depends: debhelper-compat (= 13),
                qt6-base-dev (>= 6.7),
                qt6-declarative-dev (>= 6.7),
                qt6-declarative-dev-tools (>= 6.7),
-               libkf6windowsystem-dev
+               qt6-tools-dev (>= 6.7),
+               qt6-l10n-tools (>= 6.7),
+               qml6-module-perspicio-ui (>= 0.1.0)
 Standards-Version: 4.7.0
 Rules-Requires-Root: no
 
@@ -22,6 +24,8 @@ Depends: ${shlibs:Depends}, ${misc:Depends},
          qml6-module-qtquick-window,
          qml6-module-qtquick-templates,
          qml6-module-qtqml-workerscript,
+         qml6-module-perspicio-ui (>= 0.1.0),
+         qml6-module-perspicio-ui (<< 0.2~),
          libqt6svg6,
          udisks2,
          libarchive-tools
@@ -30,3 +34,5 @@ Description: Fine - gerenciador de arquivos simples e leve
  Gerenciador de arquivos do Perspicio OS, feito em C++ com Qt 6. Visual
  moderno com cantos arredondados e fundo translúcido, tema claro e escuro
  automático, lixeira, pendrives e discos externos na barra lateral.
+ .
+ A aparência vem do Perspicio UI (qml6-module-perspicio-ui).

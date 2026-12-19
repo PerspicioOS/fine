@@ -3,9 +3,11 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QLocale>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
+#include <QTranslator>
 #include <QUrl>
 
 #include "iconprovider.h"
@@ -19,6 +21,12 @@ int main(int argc, char *argv[])
     app.setApplicationVersion(QStringLiteral(FINE_VERSION));
     QGuiApplication::setDesktopFileName(QStringLiteral("fine"));
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("fine")));
+
+    // Traduções embutidas (fine_<idioma>.qm). Sem arquivo para o idioma do sistema, os textos
+    // ficam em português, que é o idioma do código.
+    QTranslator translator;
+    if (translator.load(QLocale(), QStringLiteral("fine"), QStringLiteral("_"), QStringLiteral(":/i18n")))
+        app.installTranslator(&translator);
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Fine - gerenciador de arquivos do Perspicio OS"));
@@ -44,7 +52,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    // Estilo "Basic": o mais leve, e deixa o visual todo por conta do nosso QML.
+    // Estilo "Basic": o mais leve, e deixa o visual todo por conta do Perspicio UI.
     QQuickStyle::setStyle("Basic");
 
     if (QIcon::themeName().isEmpty())

@@ -1,0 +1,116 @@
+[
+    {
+        "moduleFiles": [
+            {
+                "entries": [
+                    {
+                        "codegenSuccessfull": false,
+                        "column": 13,
+                        "durationMicroseconds": 112,
+                        "errorMessage": "Cannot load property contentItem from (component in /home/debian/Downloads/fine-repo/qml/BackgroundArea.qml)::view with type QQuickItem.",
+                        "functionName": "parent",
+                        "line": 17
+                    },
+                    {
+                        "codegenSuccessfull": false,
+                        "column": 8,
+                        "durationMicroseconds": 70,
+                        "errorMessage": "Cannot load property leftMargin from (component in /home/debian/Downloads/fine-repo/qml/BackgroundArea.qml)::view with type QQuickItem.",
+                        "functionName": "x",
+                        "line": 19
+                    },
+                    {
+                        "codegenSuccessfull": false,
+                        "column": 8,
+                        "durationMicroseconds": 60,
+                        "errorMessage": "Cannot load property topMargin from (component in /home/debian/Downloads/fine-repo/qml/BackgroundArea.qml)::view with type QQuickItem.",
+                        "functionName": "y",
+                        "line": 20
+                    },
+                    {
+                        "codegenSuccessfull": true,
+                        "column": 12,
+                        "durationMicroseconds": 199,
+                        "errorMessage": "",
+                        "functionName": "width",
+                        "line": 21
+                    },
+                    {
+                        "codegenSuccessfull": false,
+                        "column": 13,
+                        "durationMicroseconds": 105,
+                        "errorMessage": "Cannot load property contentHeight from (component in /home/debian/Downloads/fine-repo/qml/BackgroundArea.qml)::view with type QQuickItem.",
+                        "functionName": "height",
+                        "line": 22
+                    },
+                    {
+                        "codegenSuccessfull": true,
+                        "column": 22,
+                        "durationMicroseconds": 265,
+                        "errorMessage": "",
+                        "functionName": "acceptedButtons",
+                        "line": 23
+                    },
+                    {
+                        "codegenSuccessfull": false,
+                        "column": 16,
+                        "durationMicroseconds": 256,
+                        "errorMessage": "Type (component in /home/debian/Downloads/fine-repo/qml/BackgroundArea.qml)::owner with type QQuickItem does not have a property beginBand for calling",
+                        "functionName": "onPressed",
+                        "line": 26
+                    },
+                    {
+                        "codegenSuccessfull": true,
+                        "column": 16,
+                        "durationMicroseconds": 61,
+                        "errorMessage": "",
+                        "functionName": "onPressed",
+                        "line": 26
+                    },
+                    {
+                        "codegenSuccessfull": false,
+                        "column": 24,
+                        "durationMicroseconds": 515,
+                        "errorMessage": "Type (component in /home/debian/Downloads/fine-repo/qml/BackgroundArea.qml)::owner with type QQuickItem does not have a property updateBand for calling",
+                        "functionName": "onPositionChanged",
+                        "line": 34
+                    },
+                    {
+                        "codegenSuccessfull": true,
+                        "column": 24,
+                        "durationMicroseconds": 59,
+                        "errorMessage": "",
+                        "functionName": "onPositionChanged",
+                        "line": 34
+                    },
+                    {
+                        "codegenSuccessfull": false,
+                        "column": 17,
+                        "durationMicroseconds": 103,
+                        "errorMessage": "Type (component in /home/debian/Downloads/fine-repo/qml/BackgroundArea.qml)::owner with type QQuickItem does not have a property endBand for calling",
+                        "functionName": "onReleased",
+                        "line": 45
+                    },
+                    {
+                        "codegenSuccessfull": false,
+                        "column": 16,
+                        "durationMicroseconds": 140,
+                        "errorMessage": "Type (component in /home/debian/Downloads/fine-repo/qml/BackgroundArea.qml)::owner with type QQuickItem does not have a property handleClick for calling",
+                        "functionName": "onClicked",
+                        "line": 51
+                    },
+                    {
+                        "codegenSuccessfull": true,
+                        "column": 16,
+                        "durationMicroseconds": 57,
+                        "errorMessage": "",
+                        "functionName": "onClicked",
+                        "line": 51
+                    }
+                ],
+                "filepath": "/home/debian/Downloads/fine-repo/qml/BackgroundArea.qml"
+            }
+        ],
+        "moduleId": "Fine(fine)"
+    }
+]
