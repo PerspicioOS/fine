@@ -1,4 +1,4 @@
-# Fine — gerenciador de arquivos do Perspicio OS  (v0.1.4)
+# Fine — gerenciador de arquivos do Perspicio OS  (v0.1.5)
 
 C++ / Qt 6 (QML). Requer Qt >= 6.7 (o Debian 13 traz 6.8).
 
@@ -13,7 +13,7 @@ gerenciador de arquivos (modelos de pastas, operações, dispositivos, locais, n
 
 ## Gerar o pacote .deb (Debian 13)
     ./build-deb.sh
-    sudo apt install ../fine_0.1.4_amd64.deb
+    sudo apt install ../fine_0.1.5_amd64.deb
 
 O script instala o necessário para compilar, gera o pacote na pasta acima e
 corrige datas de arquivos (evita erro de relógio ao descompactar o zip).
@@ -58,8 +58,8 @@ Clique direito abre o menu.
 ## Abrir no terminal
 Botão direito numa pasta, ou no espaço vazio (abre na pasta atual) > **Abrir no terminal**.
 O Fine usa o terminal padrão do usuário, nesta ordem: o escolhido nas configurações do KDE,
-`xdg-terminal-exec`, `perspicio-terminal` (futuro terminal nativo), `x-terminal-emulator` (Debian) e uma
-lista de emuladores conhecidos (Konsole, GNOME Terminal, Xfce Terminal, Kitty, Alacritty, Foot, WezTerm,
+`xdg-terminal-exec`, `vox` (terminal nativo do Perspicio OS), `x-terminal-emulator` (Debian; se apontar
+para o Vox ou outro, vale o que o usuário escolheu) e uma lista de emuladores conhecidos (Vox, Konsole, GNOME Terminal, Xfce Terminal, Kitty, Alacritty, Foot, WezTerm,
 Tilix, Terminator, xterm…). Nenhum é obrigatório; sem terminal instalado o Fine mostra um aviso.
 O terminal é iniciado sem shell intermediário (o caminho é passado como argumento), em qualquer pasta
 local, com espaços, acentos ou caracteres especiais no nome.
@@ -73,6 +73,12 @@ local, com espaços, acentos ou caracteres especiais no nome.
 - Botão direito num arquivo compactado (zip, tar, tar.gz, tar.xz, 7z, rar, iso…) > **Extrair aqui** ou
   **Extrair para…**. Os arquivos vão para uma pasta nova com o nome do arquivo compactado.
 - **Compactar** para um ou vários itens selecionados.
+- **Aplicativos nativos do Perspicio OS** (PImage, PText, PMedia, PPDF, PZip, Vox): o Fine não os exige nem
+  os força. Duplo clique e "Abrir com" seguem as associações de tipo (MIME) e o aplicativo padrão de cada
+  usuário (padrão XDG, `xdg-mime`/`mimeapps.list`); se um deles estiver instalado, aparece sozinho na lista.
+  Só o **PZip** tem tratamento próprio: se ele estiver instalado **e** for o aplicativo padrão do usuário para
+  aquele tipo de arquivo, **Extrair aqui**, **Extrair para…** e **Compactar** chamam o `pzip --gui` (senhas,
+  RAR, 7Z). Caso contrário o Fine usa o próprio motor (bsdtar/zip/7z), como antes.
 - Precisa de `libarchive-tools` (bsdtar); `zip`, `unzip` e `p7zip-full` são recomendados.
 
 ## Destino e nomes repetidos

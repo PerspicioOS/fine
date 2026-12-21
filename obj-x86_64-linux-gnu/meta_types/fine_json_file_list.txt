@@ -1,8 +1,0 @@
-/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/fine_autogen/include/../UVLADIE3JM/moc_apps.cpp.json
-/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/fine_autogen/include/../UVLADIE3JM/moc_devices.cpp.json
-/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/fine_autogen/include/../UVLADIE3JM/moc_draghelper.cpp.json
-/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/fine_autogen/include/../UVLADIE3JM/moc_filemodel.cpp.json
-/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/fine_autogen/include/../UVLADIE3JM/moc_fileoperations.cpp.json
-/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/fine_autogen/include/../UVLADIE3JM/moc_places.cpp.json
-/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/fine_autogen/include/../UVLADIE3JM/moc_preferences.cpp.json
-/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/fine_autogen/include/../UVLADIE3JM/moc_terminallauncher.cpp.json

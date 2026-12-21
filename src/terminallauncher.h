@@ -10,9 +10,9 @@
 // O programa é procurado nesta ordem (o primeiro que existir vale):
 //   1. o terminal padrão escolhido nas configurações do KDE (kdeglobals);
 //   2. xdg-terminal-exec (padrão freedesktop);
-//   3. perspicio-terminal (futuro terminal nativo do Perspicio OS);
+//   3. vox (terminal nativo do Perspicio OS);
 //   4. x-terminal-emulator (alternativa do Debian, que o usuário pode trocar);
-//   5. uma lista de emuladores conhecidos (Konsole, GNOME Terminal, Xfce, Kitty, Alacritty…).
+//   5. uma lista de emuladores conhecidos (Vox, Konsole, GNOME Terminal, Xfce, Kitty, Alacritty…).
 // Nenhum deles é obrigatório. O programa é iniciado com QProcess, sem shell: o caminho da pasta
 // vai como argumento e como diretório de trabalho do processo, nunca dentro de um comando.
 class TerminalLauncher : public QObject

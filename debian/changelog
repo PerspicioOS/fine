@@ -1,3 +1,19 @@
+fine (0.1.5) unstable; urgency=medium
+
+  * Integração com os aplicativos nativos do Perspicio OS (PImage, PText,
+    PMedia, PPDF, PZip e Vox) sem forçar nenhum: "Abrir com" e o duplo clique
+    continuam seguindo os tipos MIME e o aplicativo padrão do usuário (XDG).
+  * "Abrir no terminal": o Vox (terminal nativo) entra na busca no lugar do
+    nome provisório "perspicio-terminal"; terminal do KDE, xdg-terminal-exec e
+    x-terminal-emulator continuam valendo antes dele, e Konsole, GNOME Terminal
+    etc. seguem como alternativas.
+  * Extrair aqui, Extrair para… e Compactar usam o PZip (pzip --gui) quando ele
+    está instalado e é o aplicativo padrão do usuário para o tipo de arquivo;
+    sem ele, o motor do Fine é usado como antes.
+  * Interface, aparência e desempenho inalterados.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Mon, 21 Dec 2026 17:00:00 -0300
+
 fine (0.1.4) unstable; urgency=medium
 
   * Migração para o Perspicio UI 0.1.0 (módulo QML "Perspicio.UI", pacote

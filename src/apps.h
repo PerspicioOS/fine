@@ -31,6 +31,10 @@ public:
         QStringList mimes;
     };
 
+    // Aplicativo padrão do usuário para um tipo MIME (padrão XDG; "xdg-mime query default").
+    // Vazio se não houver nenhum ou se o xdg-mime não estiver instalado.
+    static QString defaultAppId(const QString &mime);
+
     // Usados nos testes
     static QStringList desktopDirs();
     static QList<App> loadApps();

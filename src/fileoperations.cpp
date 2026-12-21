@@ -1,5 +1,8 @@
 #include "fileoperations.h"
 
+#include "apps.h"
+#include <QMimeDatabase>
+
 #include <QClipboard>
 #include <QDir>
 #include <QDirIterator>
@@ -375,6 +378,18 @@ QStringList compressCommand(const QString &out, const QStringList &names)
     return {};
 }
 
+// Se o PZip estiver instalado E for o aplicativo padrão do usuário para este tipo de arquivo,
+// devolve o caminho do programa; senão vazio (o Fine usa então o próprio motor).
+QString pzipFor(const QString &path)
+{
+    const QString pzip = QStandardPaths::findExecutable(QStringLiteral("pzip"));
+    if (pzip.isEmpty())
+        return {};
+    const QString mime = QMimeDatabase().mimeTypeForFile(path).name();
+    const QString id = Apps::defaultAppId(mime);
+    return (id == QLatin1String("pzip.desktop") || id == QLatin1String("org.perspicioos.pzip.desktop")) ? pzip : QString();
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -593,6 +608,16 @@ void FileOperations::extract(const QString &archive, const QString &destDir)
 {
     if (!isArchive(archive))
         return;
+    // Com o PZip como aplicativo padrão para este tipo, ele faz a extração (senhas, RAR, 7Z…),
+    // numa janela própria. O Fine só acompanha a pasta, que se atualiza sozinha.
+    if (const QString pzip = pzipFor(archive); !pzip.isEmpty()) {
+        const bool here = QFileInfo(archive).absolutePath() == QDir::cleanPath(destDir);
+        const QStringList args = here ? QStringList{QStringLiteral("--gui"), QStringLiteral("--extract-here"), archive}
+                                      : QStringList{QStringLiteral("--gui"), QStringLiteral("--extract-to"), destDir, archive};
+        if (QProcess::startDetached(pzip, args, destDir))
+            return;
+        // não abriu: segue com o motor do Fine
+    }
     if (extractCommand(archive, destDir).isEmpty()) {
         emit errorOccurred(tr("Falta um programa para extrair. Instale o pacote «libarchive-tools»."));
         return;
@@ -604,6 +629,16 @@ void FileOperations::compress(const QStringList &paths)
 {
     if (paths.isEmpty())
         return;
+    if (const QString pzip = pzipFor(QStringLiteral("x.zip")); !pzip.isEmpty()) {
+        const QString dir = QFileInfo(paths.first()).absolutePath();
+        const QString base = paths.size() == 1 ? QFileInfo(paths.first()).completeBaseName() : tr("Arquivos");
+        const QString out = uniquePath(dir, (base.isEmpty() ? QFileInfo(paths.first()).fileName() : base) + QStringLiteral(".zip"), false);
+        QStringList args{QStringLiteral("--gui"), QStringLiteral("--compress"), out};
+        args += paths;
+        if (QProcess::startDetached(pzip, args, dir))
+            return;
+        // não abriu: segue com o motor do Fine
+    }
     if (compressCommand(QStringLiteral("x.zip"), {QStringLiteral("x")}).isEmpty()) {
         emit errorOccurred(tr("Falta um programa para compactar. Instale o pacote «zip»."));
         return;

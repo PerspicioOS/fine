@@ -36,13 +36,13 @@ const Known kKnown[] = {
     {"xterm",           "",                     ""},
     {"urxvt",           "",                     ""},
     {"st",              "",                     ""},
-    // Futuro terminal nativo do Perspicio OS (convenção proposta; ajustar quando existir)
-    {"perspicio-terminal", "--working-directory=", ""},
+    // Vox, o terminal nativo do Perspicio OS (aceita --working-directory)
+    {"vox",             "--working-directory=", ""},
 };
 
 // Terminais procurados no PATH quando o usuário não escolheu nenhum (ordem de preferência)
 const char *const kFallbackOrder[] = {
-    "konsole", "gnome-terminal", "ptyxis", "kgx", "xfce4-terminal", "mate-terminal", "lxterminal",
+    "vox", "konsole", "gnome-terminal", "ptyxis", "kgx", "xfce4-terminal", "mate-terminal", "lxterminal",
     "qterminal", "tilix", "terminator", "kitty", "alacritty", "foot", "wezterm", "xterm",
 };
 
@@ -126,8 +126,8 @@ TerminalLauncher::Command TerminalLauncher::findTerminal(const QString &kdegloba
     if (Command c = makeCommand(QStringLiteral("xdg-terminal-exec")); c.valid())
         return c;
 
-    // 3. Futuro terminal nativo
-    if (Command c = makeCommand(QStringLiteral("perspicio-terminal")); c.valid())
+    // 3. Vox, o terminal nativo do Perspicio OS
+    if (Command c = makeCommand(QStringLiteral("vox")); c.valid())
         return c;
 
     // 4. Alternativa configurada no Debian

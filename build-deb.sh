@@ -20,5 +20,5 @@ dpkg-buildpackage -us -uc -b
 
 echo
 echo "Pronto! O pacote está na pasta acima:"
-ls -1 ../fine_0.1.4_*.deb
-echo "Instalar:  sudo apt install ../fine_0.1.4_amd64.deb"
+ls -1 ../fine_0.1.5_*.deb
+echo "Instalar:  sudo apt install ../fine_0.1.5_amd64.deb"

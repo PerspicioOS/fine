@@ -74,6 +74,20 @@ Apps::Apps(QObject *parent)
 {
 }
 
+QString Apps::defaultAppId(const QString &mime)
+{
+    const QString xdgMime = QStandardPaths::findExecutable(QStringLiteral("xdg-mime"));
+    if (xdgMime.isEmpty() || mime.isEmpty())
+        return {};
+    QProcess pr;
+    pr.start(xdgMime, {QStringLiteral("query"), QStringLiteral("default"), mime});
+    if (!pr.waitForFinished(3000) || pr.exitStatus() != QProcess::NormalExit || pr.exitCode() != 0) {
+        pr.kill();
+        return {};
+    }
+    return QString::fromUtf8(pr.readAllStandardOutput()).trimmed();
+}
+
 QStringList Apps::desktopDirs()
 {
     return QStandardPaths::locateAll(QStandardPaths::ApplicationsLocation, QString(),

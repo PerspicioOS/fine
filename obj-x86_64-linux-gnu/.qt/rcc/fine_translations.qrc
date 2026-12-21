@@ -1,6 +1,0 @@
-<RCC>
-  <qresource prefix="/i18n">
-    <file alias="fine_en.qm">/home/debian/Downloads/fine-repo/obj-x86_64-linux-gnu/fine_en.qm</file>
-  </qresource>
-</RCC>
-
