@@ -1,4 +1,4 @@
-# Fine — gerenciador de arquivos do Perspicio OS  (v0.1.5)
+# Fine — gerenciador de arquivos do Perspicio OS  (v0.1.6)
 
 C++ / Qt 6 (QML). Requer Qt >= 6.7 (o Debian 13 traz 6.8).
 
@@ -13,7 +13,7 @@ gerenciador de arquivos (modelos de pastas, operações, dispositivos, locais, n
 
 ## Gerar o pacote .deb (Debian 13)
     ./build-deb.sh
-    sudo apt install ../fine_0.1.5_amd64.deb
+    sudo apt install ../fine_0.1.6_amd64.deb
 
 O script instala o necessário para compilar, gera o pacote na pasta acima e
 corrige datas de arquivos (evita erro de relógio ao descompactar o zip).
