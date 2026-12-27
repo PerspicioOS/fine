@@ -1,3 +1,82 @@
+fine (0.2.0) unstable; urgency=medium
+
+  * Stabilize the approved 0.2.0~teste7 interface and functionality.
+  * Avoid descriptor inheritance and unnecessary retained clipboard data
+    and thumbnail reclamation tasks.
+  * Validate UDisks2 mount replies and show literal file names in labels.
+  * Remove unused directory picker, functions and obsolete translations;
+    discard unused archive process diagnostic buffers.
+  * Align build dependencies with Debian 13 and Perspicio UI 0.1.
+  * Exercise archive safety, clipboard operations, mount responses and
+    literal file names in regression tests; document build and validation.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sun, 27 Dec 2026 19:34:17 -0300
+
+fine (0.2.0~teste7) unstable; urgency=medium
+
+  * Limit thumbnail cache to 4 MiB and reuse cached larger previews.
+  * Render previews directly with scene graph textures, without paint surfaces.
+  * Decode large ordinary PNGs scanline by scanline with area averaging.
+  * Serialize large full-buffer fallback decodes; expire idle workers and
+    release decoder memory asynchronously.
+  * Clear preview resources when thumbnails are disabled.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sun, 27 Dec 2026 18:35:00 -0300
+
+fine (0.2.0~teste6) unstable; urgency=medium
+
+  * Edit the location by clicking its free space and use a text context menu.
+  * Add cancellable local raster thumbnails, a bounded memory cache and
+    visible-file invalidation, with a persisted preview preference.
+  * Add asynchronous read-only file and folder properties.
+  * Show directory and selection totals using existing model metadata.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sun, 27 Dec 2026 17:55:00 -0300
+
+fine (0.2.0~teste5) unstable; urgency=medium
+
+  * Match the breadcrumb location bar to the Perspicio UI search field.
+  * Remove the pencil button, retaining Ctrl+L and clickable segments.
+  * Restore the original grid/list toggle beside the location bar.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sun, 27 Dec 2026 17:30:00 -0300
+
+fine (0.2.0~teste4) unstable; urgency=medium
+
+  * Report unsupported special file paths and types; allow scoped copy skips.
+  * Retain untransferred originals and existing destinations on incomplete replacement.
+  * Use Perspicio UI shared folder picker and add a top menu and About.
+  * Add independent tabs, breadcrumbs, editable location, favorites and sorting.
+  * Expand keyboard navigation and automated safety/model tests.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sun, 27 Dec 2026 15:00:00 -0300
+
+fine (0.2.0~teste3) unstable; urgency=medium
+
+  * Load directory snapshots asynchronously in bounded progressive batches.
+  * Filter in memory and reconcile rows incrementally, retaining view state.
+  * Load only the active view; bound and invalidate icon and application caches.
+  * Avoid redundant size scans for same-mount renames; retain safe preflight.
+  * Add performance and concurrency regression tests.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sun, 27 Dec 2026 13:40:00 -0300
+
+fine (0.2.0~teste2) unstable; urgency=medium
+
+  * Safely migrate legacy trash files/info permissions behind a private root.
+  * Translate security and file operation errors to Portuguese and English.
+  * Add regression tests for existing 0700/0775/0775 trash directories.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sun, 27 Dec 2026 12:55:00 -0300
+
+fine (0.2.0~teste1) unstable; urgency=medium
+
+  * Harden path validation, atomic transfers, cancellation and trash.
+  * Verify UDisks2 eject and power-off replies.
+  * Add automated regression tests (Qt Test and CTest).
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sun, 27 Dec 2026 09:30:00 -0300
+
 fine (0.1.6) unstable; urgency=medium
 
   * Automated Debian builds and cryptographically verified build

@@ -2,8 +2,10 @@
 #include <QObject>
 #include <QStringList>
 #include <QVariantList>
+#include <QUrl>
 #include <QThread>
 #include <atomic>
+#include "safefiles.h"
 #include <QMutex>
 #include <QWaitCondition>
 #include <QtQml/qqmlregistration.h>
@@ -44,12 +46,10 @@ public:
     Q_INVOKABLE bool isArchive(const QString &path) const;
     Q_INVOKABLE void extract(const QString &archive, const QString &destDir);   // cria uma pasta nova dentro de destDir
     Q_INVOKABLE void compress(const QStringList &paths);                         // cria um .zip ao lado dos itens
-    Q_INVOKABLE bool canExtract() const;     // existe algum programa para extrair?
     Q_INVOKABLE QString createFile(const QString &dir, const QString &kind);     // txt, md, odt, ods, odp, docx, xlsx
     static QString archiveBaseName(const QString &fileName);   // "foto.tar.gz" -> "foto"
     Q_INVOKABLE bool isInTrash(const QString &path) const;
     static QString trashFilesDir();   // lixeira do computador (pasta pessoal)
-    static QString trashInfoDir();
     static QStringList trashRoots();      // lixeira do computador + lixeiras dos discos montados
     static QStringList trashFilesDirs();  // a pasta "files" de cada uma
 
@@ -61,12 +61,11 @@ public:
     Q_INVOKABLE QStringList pathsFromUrls(const QVariantList &urls) const;   // file:// -> caminhos
 
     Q_INVOKABLE void cancel();
+    Q_INVOKABLE void resolveSpecial(const QString &action);
 
     // Resposta ao aviso de "já existe um item com esse nome":
     // action = "replace", "keep" (manter os dois), "skip" ou "cancel"
     Q_INVOKABLE void resolveConflict(const QString &action, bool applyToAll);
-    // Subpastas (sem as ocultas), em ordem alfabética: [{name, path}]
-    Q_INVOKABLE QVariantList listFolders(const QString &path) const;
 
     // Rápidas (síncronas)
     Q_INVOKABLE bool rename(const QString &path, const QString &newName);
@@ -82,6 +81,7 @@ signals:
     void notice(const QString &message);
     void finished(const QStringList &createdPaths);
     // O trabalho em andamento parou esperando uma decisão (responder com resolveConflict)
+    void specialFile(const QString &path, const QString &type);
     void conflict(const QString &name, const QString &destDir, bool isDir, bool isExtract, bool canApplyAll);
 
 private:
@@ -90,13 +90,17 @@ private:
     void startJob(Kind kind, const QStringList &sources, const QString &destDir);
     void runJob(Kind kind, QStringList sources, QString destDir);
     void runArchiveJob(Kind kind, const QStringList &sources, const QString &destDir);
-    void finishJob(const QStringList &errors, const QStringList &created, bool cancelled);
+    void finishJob(const QStringList &errors, const QStringList &created, bool cancelled, int skipped = 0, const QStringList &skippedSpecials = {});
     void setProgress(double value);
     void setStatusText(const QString &text);
     void setClipboard(const QStringList &paths, bool cut);
 
     enum class Answer { Pending, Replace, Keep, Skip, Cancel };
     Answer askConflict(const QString &name, const QString &destDir, bool isDir, bool isExtract, bool canApplyAll);
+    bool askSpecial(const SafeFiles::SpecialFile &error);
+    bool m_waitingSpecial = false;
+    bool m_skipAllSpecial = false;
+    QString m_specialAnswer;
     QMutex m_mutex;
     QWaitCondition m_cond;
     Answer m_answer = Answer::Pending;
@@ -107,6 +111,7 @@ private:
     double m_progress = 0.0;
     QString m_statusText;
     bool m_clearClipboardAfter = false;
+    QList<QUrl> m_clipboardUrls;
     Kind m_kind = Kind::Copy;
     std::atomic<bool> m_cancel{false};
     QThread *m_thread = nullptr;

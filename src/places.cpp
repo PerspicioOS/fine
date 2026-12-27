@@ -1,14 +1,19 @@
 #include "places.h"
 
 #include <QDir>
+#include <QSettings>
+#include <QFileInfo>
 #include <QFile>
 #include "fileoperations.h"
+#include "trashstore.h"
 #include <QStandardPaths>
 #include <QVariantMap>
 
 Places::Places(QObject *parent)
     : QObject(parent)
 {
+    m_favorites = QSettings().value("favorites/paths").toStringList();
+    m_favorites.removeDuplicates();
     struct Entry {
         QString name;
         QString icon;
@@ -38,16 +43,31 @@ Places::Places(QObject *parent)
 
     // Lixeira (cria a estrutura padrão se ainda não existir)
     const QString trashFiles = FileOperations::trashFilesDir();
-    const QString trashRoot = QFileInfo(trashFiles).absolutePath();
-    const bool existed = QDir(trashRoot).exists();
-    QDir().mkpath(trashFiles);
-    QDir().mkpath(FileOperations::trashInfoDir());
-    if (!existed)
-        QFile::setPermissions(trashRoot, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    TrashStore::initializeHome();
 
     QVariantMap trash;
     trash["name"] = tr("Lixeira");
     trash["icon"] = "user-trash";
     trash["path"] = trashFiles;
     m_items.append(trash);
+}
+
+QVariantList Places::favorites() const {
+    QVariantList result;
+    for (const auto &path : m_favorites) {
+        const auto name = QFileInfo(path).fileName();
+        result << QVariantMap{{"name", name.isEmpty() ? path : name}, {"icon", "folder"}, {"path", path}};
+    }
+    return result;
+}
+bool Places::isFavorite(const QString &path) const { return m_favorites.contains(QDir::cleanPath(path)); }
+void Places::saveFavorites() { QSettings().setValue("favorites/paths", m_favorites); emit favoritesChanged(); }
+void Places::removeFavorite(const QString &path) { if (m_favorites.removeAll(QDir::cleanPath(path))) saveFavorites(); }
+bool Places::toggleFavorite(const QString &path) {
+    const auto clean = QDir::cleanPath(path);
+    if (isFavorite(clean)) { removeFavorite(clean); return true; }
+    if (!QDir::isAbsolutePath(clean) || !QFileInfo(clean).isDir() || !QFileInfo(clean).isReadable()
+        || TrashStore::contains(clean)) return false;
+    m_favorites << clean;
+    saveFavorites(); return true;
 }

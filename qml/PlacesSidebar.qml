@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import Perspicio.UI
 
 // Barra lateral do Fine: lugares (Início, Downloads, Lixeira…) e dispositivos (pendrives,
@@ -9,6 +10,8 @@ Sidebar {
 
     property var places: []
     property var devices: []
+    property var favorites: []
+    signal favoriteRemoved(string path)
     property string currentPath
     signal placeClicked(string path)
     signal deviceClicked(var device)
@@ -17,6 +20,17 @@ Sidebar {
 
     title: "Fine"
 
+    Flickable {
+        width: parent.width
+        height: Math.max(0, root.height - Theme.toolbarHeight - 20)
+        contentHeight: itemsColumn.height
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        Column {
+            id: itemsColumn
+            width: parent.width
+            spacing: 2
     // ---------- Lugares ----------
     Repeater {
         model: root.places
@@ -24,7 +38,7 @@ Sidebar {
         SidebarItem {
             required property var modelData
             text: modelData.name
-            iconSource: "image://icon/" + modelData.icon
+            iconSource: "image://icon/" + modelData.icon + "?fineRevision=" + fineIcons.revision
             current: root.currentPath === modelData.path
             acceptDrops: true
             onClicked: root.placeClicked(modelData.path)
@@ -32,6 +46,21 @@ Sidebar {
         }
     }
 
+    SidebarSection { visible: root.favorites.length > 0; text: qsTr("Favoritos") }
+    Repeater {
+        model: root.favorites
+        SidebarItem {
+            id: fav
+            required property var modelData
+            text: modelData.name
+            iconSource: "image://icon/folder?fineRevision=" + fineIcons.revision
+            current: root.currentPath === modelData.path
+            acceptDrops: true
+            onClicked: root.placeClicked(modelData.path)
+            onDropped: drop => root.itemsDropped(modelData.path, drop.hasUrls ? drop.urls : [])
+            ToolbarButton { glyph: "×"; accessibleName: qsTr("Remover favorito"); width: 26; height: 26; onClicked: root.favoriteRemoved(fav.modelData.path) }
+        }
+    }
     // ---------- Dispositivos (pendrives, discos externos) ----------
     SidebarSection {
         visible: root.devices.length > 0
@@ -45,7 +74,7 @@ Sidebar {
             id: dev
             required property var modelData
             text: modelData.name
-            iconSource: "image://icon/" + modelData.icon
+            iconSource: "image://icon/" + modelData.icon + "?fineRevision=" + fineIcons.revision
             current: modelData.mounted
                      && (root.currentPath === modelData.path
                          || root.currentPath.indexOf(modelData.path + "/") === 0)
@@ -67,7 +96,7 @@ Sidebar {
 
                 Image {
                     anchors.centerIn: parent
-                    source: "image://icon/media-eject"
+                    source: "image://icon/media-eject" + "?fineRevision=" + fineIcons.revision
                     sourceSize: Qt.size(16, 16)
                     width: 16
                     height: 16
@@ -80,6 +109,8 @@ Sidebar {
                     onClicked: root.ejectClicked(dev.modelData.objectPath)
                 }
             }
+        }
+    }
         }
     }
 }

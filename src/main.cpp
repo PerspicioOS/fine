@@ -60,7 +60,9 @@ int main(int argc, char *argv[])
     QIcon::setFallbackThemeName("hicolor");
 
     QQmlApplicationEngine engine;
-    engine.addImageProvider("icon", new IconProvider);
+    auto *icons = new IconProvider;
+    engine.addImageProvider("icon", icons);
+    engine.rootContext()->setContextProperty(QStringLiteral("fineIcons"), icons);
     engine.rootContext()->setContextProperty(QStringLiteral("startPath"), startPath);
 
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,

@@ -35,6 +35,7 @@ GlassDialog {
         spacing: 10
 
         Text {
+            textFormat: Text.PlainText
             text: qsTr("Abrir «%1» com…").arg(dlg.fileName)
             color: Theme.text
             font.pixelSize: Theme.fontTitle
@@ -79,12 +80,13 @@ GlassDialog {
                     anchors.rightMargin: 10
                     spacing: 10
                     Image {
-                        source: "image://icon/" + modelData.icon
+                        source: "image://icon/" + modelData.icon + "?fineRevision=" + fineIcons.revision
                         sourceSize: Qt.size(24, 24)
                         Layout.preferredWidth: 24
                         Layout.preferredHeight: 24
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: modelData.name
                         color: Theme.text
                         font.pixelSize: Theme.fontBody

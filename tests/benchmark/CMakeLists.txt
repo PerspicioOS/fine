@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.21)
+project(FinePerformance LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+find_package(Qt6 6.7 REQUIRED COMPONENTS Core Gui Qml)
+set(FINE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.." CACHE PATH "Fine source tree (teste2 or teste3)")
+set(src "${FINE_SOURCE_DIR}/src")
+add_executable(fine_benchmark benchmark.cpp
+    ${src}/filemodel.cpp ${src}/filemodel.h ${src}/fileoperations.cpp ${src}/fileoperations.h
+    ${src}/safefiles.cpp ${src}/safetyerrors.cpp ${src}/trashstore.cpp ${src}/apps.cpp ${src}/apps.h)
+if(EXISTS "${src}/directoryreader.cpp")
+    target_sources(fine_benchmark PRIVATE "${src}/directoryreader.cpp")
+endif()
+target_include_directories(fine_benchmark PRIVATE "${src}")
+target_compile_definitions(fine_benchmark PRIVATE FINE_ISOLATED_TESTS=1)
+target_link_libraries(fine_benchmark PRIVATE Qt6::Core Qt6::Gui Qt6::Qml)

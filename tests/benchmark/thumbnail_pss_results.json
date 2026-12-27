@@ -1,0 +1,259 @@
+{
+  "versions": [
+    "0.2.0~teste6",
+    "0.2.0~teste7"
+  ],
+  "environment": {
+    "os": "Debian 13.7 amd64",
+    "qt": "6.8.2",
+    "backend": "Qt Quick software/offscreen",
+    "window": "1040x660 logical pixels",
+    "icon_size": 60,
+    "scale_factor": 1,
+    "standalone_fixture": "200 PNG/JPEG files per folder, 3000x2000 pixels, same synthetic fixtures and private HOME; median of PSS last 1.8 s in 5.5 s session, samples approximately 80 ms apart",
+    "cycles_fixture": "two folders, 200 mixed 3000x2000 JPEG/PNG each, eight cycles of navigation and scrolling, separate QtTest processes, 1.8 s idle after each cycle",
+    "limitations": "PSS depends on shared mappings and backend; sampled peaks are not absolute maxima; memory-cycle test is not a formal proof of absence of leaks. Complex PNGs retain Qt decoder."
+  },
+  "standalone": [
+    {
+      "version": "baseline",
+      "folder": "mixed",
+      "thumbnails": false,
+      "scale": 1,
+      "pss_mib": 67.56,
+      "peak_sampled_pss_mib": 67.56,
+      "pss_anon_mib": 23.61
+    },
+    {
+      "version": "optimized",
+      "folder": "mixed",
+      "thumbnails": false,
+      "scale": 1,
+      "pss_mib": 67.54,
+      "peak_sampled_pss_mib": 67.59,
+      "pss_anon_mib": 23.43
+    },
+    {
+      "version": "baseline",
+      "folder": "mixed",
+      "thumbnails": true,
+      "scale": 1,
+      "pss_mib": 115.8,
+      "peak_sampled_pss_mib": 115.82,
+      "pss_anon_mib": 71.65
+    },
+    {
+      "version": "optimized",
+      "folder": "mixed",
+      "thumbnails": true,
+      "scale": 1,
+      "pss_mib": 69.78,
+      "peak_sampled_pss_mib": 69.79,
+      "pss_anon_mib": 25.69
+    },
+    {
+      "version": "baseline",
+      "folder": "jpeg",
+      "thumbnails": false,
+      "scale": 1,
+      "pss_mib": 67.49,
+      "peak_sampled_pss_mib": 67.49,
+      "pss_anon_mib": 23.57
+    },
+    {
+      "version": "optimized",
+      "folder": "jpeg",
+      "thumbnails": false,
+      "scale": 1,
+      "pss_mib": 67.5,
+      "peak_sampled_pss_mib": 67.55,
+      "pss_anon_mib": 23.42
+    },
+    {
+      "version": "baseline",
+      "folder": "jpeg",
+      "thumbnails": true,
+      "scale": 1,
+      "pss_mib": 70.79,
+      "peak_sampled_pss_mib": 70.81,
+      "pss_anon_mib": 26.56
+    },
+    {
+      "version": "optimized",
+      "folder": "jpeg",
+      "thumbnails": true,
+      "scale": 1,
+      "pss_mib": 69.83,
+      "peak_sampled_pss_mib": 69.83,
+      "pss_anon_mib": 25.68
+    },
+    {
+      "version": "baseline",
+      "folder": "png",
+      "thumbnails": false,
+      "scale": 1,
+      "pss_mib": 67.59,
+      "peak_sampled_pss_mib": 67.59,
+      "pss_anon_mib": 23.61
+    },
+    {
+      "version": "optimized",
+      "folder": "png",
+      "thumbnails": false,
+      "scale": 1,
+      "pss_mib": 67.57,
+      "peak_sampled_pss_mib": 67.62,
+      "pss_anon_mib": 23.42
+    },
+    {
+      "version": "baseline",
+      "folder": "png",
+      "thumbnails": true,
+      "scale": 1,
+      "pss_mib": 138.1,
+      "peak_sampled_pss_mib": 138.12,
+      "pss_anon_mib": 94.09
+    },
+    {
+      "version": "optimized",
+      "folder": "png",
+      "thumbnails": true,
+      "scale": 1,
+      "pss_mib": 68.56,
+      "peak_sampled_pss_mib": 68.56,
+      "pss_anon_mib": 24.64
+    }
+  ],
+  "navigation_cycles": {
+    "baseline": {
+      "initial_disabled_pss_mib": 69.4209,
+      "initial_visible_ms": 662.0,
+      "initial_enabled_pss_mib": 117.069,
+      "disabled_after_pss_mib": 144.628,
+      "disabled_after_cache_kib": 3584.0,
+      "cycles": [
+        {
+          "cycle": 1,
+          "pss_mib": 143.315,
+          "cache_cost_kib": 2752,
+          "decode_count": 88
+        },
+        {
+          "cycle": 2,
+          "pss_mib": 144.757,
+          "cache_cost_kib": 3584,
+          "decode_count": 114
+        },
+        {
+          "cycle": 3,
+          "pss_mib": 144.562,
+          "cache_cost_kib": 3584,
+          "decode_count": 114
+        },
+        {
+          "cycle": 4,
+          "pss_mib": 145.214,
+          "cache_cost_kib": 3584,
+          "decode_count": 114
+        },
+        {
+          "cycle": 5,
+          "pss_mib": 144.522,
+          "cache_cost_kib": 3584,
+          "decode_count": 114
+        },
+        {
+          "cycle": 6,
+          "pss_mib": 144.39,
+          "cache_cost_kib": 3584,
+          "decode_count": 114
+        },
+        {
+          "cycle": 7,
+          "pss_mib": 144.913,
+          "cache_cost_kib": 3584,
+          "decode_count": 114
+        },
+        {
+          "cycle": 8,
+          "pss_mib": 144.624,
+          "cache_cost_kib": 3584,
+          "decode_count": 114
+        }
+      ]
+    },
+    "optimized": {
+      "initial_disabled_pss_mib": 69.2256,
+      "initial_visible_ms": 520.0,
+      "initial_enabled_pss_mib": 70.9795,
+      "disabled_after_pss_mib": 73.7529,
+      "disabled_after_cache_kib": 0.0,
+      "cycles": [
+        {
+          "cycle": 1,
+          "pss_mib": 74.1162,
+          "cache_cost_kib": 845,
+          "decode_count": 88
+        },
+        {
+          "cycle": 2,
+          "pss_mib": 74.835,
+          "cache_cost_kib": 1101,
+          "decode_count": 114
+        },
+        {
+          "cycle": 3,
+          "pss_mib": 74.9287,
+          "cache_cost_kib": 1101,
+          "decode_count": 114
+        },
+        {
+          "cycle": 4,
+          "pss_mib": 75.7061,
+          "cache_cost_kib": 1101,
+          "decode_count": 114
+        },
+        {
+          "cycle": 5,
+          "pss_mib": 74.999,
+          "cache_cost_kib": 1101,
+          "decode_count": 114
+        },
+        {
+          "cycle": 6,
+          "pss_mib": 74.9795,
+          "cache_cost_kib": 1101,
+          "decode_count": 114
+        },
+        {
+          "cycle": 7,
+          "pss_mib": 75.499,
+          "cache_cost_kib": 1101,
+          "decode_count": 114
+        },
+        {
+          "cycle": 8,
+          "pss_mib": 75.0186,
+          "cache_cost_kib": 1101,
+          "decode_count": 114
+        }
+      ]
+    }
+  },
+  "ctest": {
+    "suites": 5,
+    "pass": 5,
+    "fail": 0,
+    "qt_test_pass_including_init_cleanup": 68,
+    "cases_excluding_init_cleanup": 58,
+    "seconds": 33.93
+  },
+  "performance": {
+    "120_thumbnails_256px_ms": 660,
+    "cache_cost_kib_after_120_256px": 3847,
+    "visible_1000_images_initial_count": 20,
+    "visible_1000_images_elapsed_ms": 113,
+    "png_scanline_mean_channel_difference_0_255": 0.538385,
+    "png_scanline_max_channel_difference_0_255": 1
+  }
+}

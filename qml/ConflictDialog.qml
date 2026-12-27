@@ -55,6 +55,7 @@ GlassDialog {
 
         Text {
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             text: dlg.isExtract
                   ? qsTr("A pasta «%1» já existe em «%2». Substituir extrai por cima dela, trocando os arquivos de mesmo nome.")
                         .arg(dlg.itemName).arg(dlg.folderName)

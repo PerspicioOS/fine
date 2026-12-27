@@ -1,4 +1,5 @@
 #include "devices.h"
+#include <QDir>
 
 #include <QDBusArgument>
 #include <QDBusConnection>
@@ -18,9 +19,6 @@ const QString kBlock = QStringLiteral("org.freedesktop.UDisks2.Block");
 const QString kFilesystem = QStringLiteral("org.freedesktop.UDisks2.Filesystem");
 const QString kDrive = QStringLiteral("org.freedesktop.UDisks2.Drive");
 
-using Interfaces = QMap<QString, QVariantMap>;
-using ManagedObjects = QMap<QDBusObjectPath, Interfaces>;
-
 QString firstMountPoint(const QVariant &value)
 {
     const QList<QByteArray> points = qdbus_cast<QList<QByteArray>>(value);
@@ -32,8 +30,10 @@ QString firstMountPoint(const QVariant &value)
 
 } // namespace
 
-Devices::Devices(QObject *parent)
-    : QObject(parent)
+Devices::Devices(QObject *parent) : Devices(Backend{}, parent) {}
+
+Devices::Devices(Backend backend, QObject *parent)
+    : QObject(parent), m_backend(std::move(backend))
 {
     qDBusRegisterMetaType<Interfaces>();
     qDBusRegisterMetaType<ManagedObjects>();
@@ -41,6 +41,8 @@ Devices::Devices(QObject *parent)
     m_refreshTimer.setSingleShot(true);
     m_refreshTimer.setInterval(300);
     connect(&m_refreshTimer, &QTimer::timeout, this, &Devices::refresh);
+
+    if (m_backend.query) { refresh(); return; }
 
     // Atualização em tempo real: qualquer mudança no UDisks2 dispara uma releitura.
     QDBusConnection bus = QDBusConnection::systemBus();
@@ -77,22 +79,27 @@ void Devices::scheduleRefresh()
     m_refreshTimer.start();
 }
 
+void Devices::getManagedObjects(const QueryResult &done)
+{
+    if (m_backend.query) { m_backend.query(done); return; }
+    const auto call = QDBusMessage::createMethodCall(kService, kRoot,
+        QStringLiteral("org.freedesktop.DBus.ObjectManager"), QStringLiteral("GetManagedObjects"));
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [done](QDBusPendingCallWatcher *w) {
+        QDBusPendingReply<ManagedObjects> reply = *w;
+        w->deleteLater();
+        if (reply.isError()) done({}, false, reply.error().message());
+        else done(reply.value(), true, {});
+    });
+}
+
 void Devices::refresh()
 {
-    QDBusMessage call = QDBusMessage::createMethodCall(
-        kService, kRoot, QStringLiteral("org.freedesktop.DBus.ObjectManager"),
-        QStringLiteral("GetManagedObjects"));
-
-    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
-        w->deleteLater();
-
-        QDBusPendingReply<ManagedObjects> reply = *w;
+    getManagedObjects([this](const ManagedObjects &objects, bool ok, const QString &) {
         QVariantList list;
         QMap<QString, Info> info;
 
-        if (!reply.isError()) {
-            const ManagedObjects objects = reply.value();
+        if (ok) {
             const QLocale locale;
 
             for (auto it = objects.cbegin(); it != objects.cend(); ++it) {
@@ -158,6 +165,7 @@ void Devices::refresh()
 void Devices::asyncCall(const QString &path, const QString &iface, const QString &method,
                         const std::function<void(const QDBusMessage &)> &done)
 {
+    if (m_backend.call) { m_backend.call(path, iface, method, done); return; }
     QDBusMessage msg = QDBusMessage::createMethodCall(kService, path, iface, method);
     msg << QVariantMap();   // opções (vazio)
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(msg), this);
@@ -170,7 +178,7 @@ void Devices::asyncCall(const QString &path, const QString &iface, const QString
 void Devices::mount(const QString &objectPath)
 {
     asyncCall(objectPath, kFilesystem, QStringLiteral("Mount"), [this](const QDBusMessage &reply) {
-        if (reply.type() == QDBusMessage::ErrorMessage) {
+        if (reply.type() != QDBusMessage::ReplyMessage) {
             if (reply.errorName().endsWith(QLatin1String("NotAuthorizedCanObtain"))
                 || reply.errorName().endsWith(QLatin1String("NotAuthorized")))
                 emit errorOccurred(tr("Sem permissão para abrir este dispositivo."));
@@ -179,47 +187,95 @@ void Devices::mount(const QString &objectPath)
             scheduleRefresh();
             return;
         }
-        emit mountReady(reply.arguments().value(0).toString());
+        const QString path = reply.arguments().value(0).toString();
+        if (!QDir::isAbsolutePath(path) || path.isEmpty())
+            emit errorOccurred(tr("Não foi possível abrir este dispositivo."));
+        else
+            emit mountReady(path);
         scheduleRefresh();
     });
 }
 
 void Devices::eject(const QString &objectPath)
 {
+    if (!m_info.contains(objectPath)) {
+        emit errorOccurred(tr("Dispositivo não encontrado."));
+        scheduleRefresh();
+        return;
+    }
     const Info info = m_info.value(objectPath);
-    const QString name = info.name.isEmpty() ? tr("o dispositivo") : info.name;
+    const QString name = info.name;
+    if (m_ejecting.contains(objectPath)) return;
+    const QString key = info.drive.isEmpty() || info.drive == QLatin1String("/") ? objectPath : info.drive;
+    if (m_ejecting.contains(key)) return;
+    m_ejecting.insert(key);
 
-    auto finish = [this, name] {
-        emit notice(tr("Pode remover «%1» com segurança.").arg(name));
+    const auto finish = [this, name, key](bool safe, const QString &error) {
+        m_ejecting.remove(key);
+        if (!error.isEmpty()) emit errorOccurred(error);
+        else if (safe) emit notice(tr("Pode remover «%1» com segurança.").arg(name));
+        else emit notice(tr("«%1» foi desmontado. A remoção segura não pôde ser confirmada.").arg(name));
         scheduleRefresh();
     };
-    auto powerOff = [this, info, finish] {
-        if (info.canPowerOff && !info.drive.isEmpty() && info.drive != QLatin1String("/"))
-            asyncCall(info.drive, kDrive, QStringLiteral("PowerOff"),
-                      [finish](const QDBusMessage &) { finish(); });
-        else
-            finish();
-    };
-    auto eject = [this, info, powerOff] {
-        if (info.ejectable && !info.drive.isEmpty() && info.drive != QLatin1String("/"))
-            asyncCall(info.drive, kDrive, QStringLiteral("Eject"),
-                      [powerOff](const QDBusMessage &) { powerOff(); });
-        else
-            powerOff();
-    };
 
-    if (info.mounted) {
-        asyncCall(objectPath, kFilesystem, QStringLiteral("Unmount"),
-                  [this, name, eject](const QDBusMessage &reply) {
-            if (reply.type() == QDBusMessage::ErrorMessage) {
-                emit errorOccurred(tr("«%1» está em uso. Feche os arquivos abertos e tente de novo.")
-                                       .arg(name));
-                scheduleRefresh();
+    // Obtain a fresh snapshot; stale cached mount data must not result in a
+    // success notification, and another partition of this drive may be mounted.
+    getManagedObjects([this, objectPath, name, finish](const ManagedObjects &objects,
+                                                   bool ok, const QString &error) {
+            if (!ok) {
+                finish(false, tr("Não foi possível consultar o dispositivo: %1").arg(error));
                 return;
             }
-            eject();
+            const Interfaces selected = objects.value(QDBusObjectPath(objectPath));
+            if (!selected.contains(kBlock) || !selected.contains(kFilesystem)) {
+                finish(false, tr("Dispositivo não encontrado."));
+                return;
+            }
+            const QVariantMap selectedBlock = selected.value(kBlock);
+            const QString drivePath = selectedBlock.value(QStringLiteral("Drive")).value<QDBusObjectPath>().path();
+            const bool hasDrive = !drivePath.isEmpty() && drivePath != QLatin1String("/");
+            const QVariantMap drive = hasDrive ? objects.value(QDBusObjectPath(drivePath)).value(kDrive) : QVariantMap();
+            QStringList mounted;
+            for (auto it = objects.cbegin(); it != objects.cend(); ++it) {
+                if (!it.value().contains(kFilesystem) || !it.value().contains(kBlock)) continue;
+                const auto block = it.value().value(kBlock);
+                const auto candidate = block.value(QStringLiteral("Drive")).value<QDBusObjectPath>().path();
+                if (it.key().path() != objectPath && (!hasDrive || candidate != drivePath)) continue;
+                if (firstMountPoint(it.value().value(kFilesystem).value(QStringLiteral("MountPoints"))).isEmpty()) continue;
+                if (block.value(QStringLiteral("HintSystem")).toBool() || block.value(QStringLiteral("HintIgnore")).toBool()) {
+                    finish(false, tr("«%1» contém uma partição do sistema em uso.").arg(name));
+                    return;
+                }
+                mounted << it.key().path();
+            }
+            const QString method = drive.value(QStringLiteral("CanPowerOff")).toBool() ? QStringLiteral("PowerOff")
+                : drive.value(QStringLiteral("Ejectable")).toBool() ? QStringLiteral("Eject") : QString();
+            const auto finalAction = [this, drivePath, method, name, finish] {
+                if (method.isEmpty()) { finish(false, {}); return; }
+                asyncCall(drivePath, kDrive, method, [name, finish](const QDBusMessage &result) {
+                    if (result.type() != QDBusMessage::ReplyMessage)
+                        finish(false, tr("Não foi possível remover «%1» com segurança: %2").arg(name, result.errorMessage()));
+                    else
+                        finish(true, {});
+                });
+            };
+            // Sequential unmounts, stopping at the first error.
+            unmountNext(mounted, name, finalAction, [finish](const QString &error) { finish(false, error); });
         });
-    } else {
-        eject();
-    }
+}
+
+void Devices::unmountNext(QStringList paths, const QString &name,
+                          const std::function<void()> &done,
+                          const std::function<void(const QString &)> &failed)
+{
+    if (paths.isEmpty()) { done(); return; }
+    const QString path = paths.takeFirst();
+    asyncCall(path, kFilesystem, QStringLiteral("Unmount"),
+        [this, paths, name, done, failed](const QDBusMessage &reply) {
+            if (reply.type() != QDBusMessage::ReplyMessage) {
+                failed(tr("Não foi possível desmontar «%1»: %2").arg(name, reply.errorMessage()));
+                return;
+            }
+            unmountNext(paths, name, done, failed);
+        });
 }

@@ -10,6 +10,8 @@ GlassWindow {
     // Digitando em algum campo: os atalhos de teclado do app ficam desligados
     readonly property bool typing: search.activeFocus || nameDialog.opened || confirmDialog.opened
                                    || placePicker.opened || appPicker.opened || conflictDialog.opened
+                                   || specialDialog.opened || aboutDialog.opened || operationResult.opened || propertiesDialog.opened || location.editing
+    readonly property bool modalOpen: nameDialog.opened || confirmDialog.opened || placePicker.opened || appPicker.opened || conflictDialog.opened || specialDialog.opened || aboutDialog.opened || operationResult.opened || propertiesDialog.opened
     readonly property bool inTrash: ops.isInTrash(files.path)
 
     visible: true
@@ -19,11 +21,14 @@ GlassWindow {
     minimumHeight: 440
     title: "Fine"
 
-    FileModel { id: files }
+    TabManager { id: tabs }
+    readonly property FileModel files: tabs.current
+    readonly property var tabManager: tabs
     Places { id: places }
     FileOperations { id: ops }
     Devices { id: devices }
     Preferences { id: prefs }
+    ThumbnailService { id: thumbnails; enabled: prefs.showThumbnails }
     Apps { id: apps }
     TerminalLauncher { id: terminal }
 
@@ -39,6 +44,67 @@ GlassWindow {
         function onShowHiddenChanged() { prefs.showHidden = files.showHidden }
     }
 
+    property bool switchingTab: false
+    property bool searchExpanded: false
+    function focusSearch() {
+        searchExpanded = true
+        search.forceActiveFocus()
+    }
+    function editLocation() {
+        searchExpanded = false
+        location.edit()
+    }
+    property int tabGeneration: 0
+    function saveTab() {
+        var current = view.rememberViewport(view.activeView)
+        tabs.saveState({selection: selectedPaths(), anchor: files.pathAt(view.anchorRow),
+                        grid: prefs.gridMode ? current : view.gridViewport,
+                        list: prefs.gridMode ? view.listViewport : current,
+                        pending: pendingSelection, folder: pendingFolder, rename: pendingRename})
+    }
+    function restoreTab() {
+        var state = tabs.state()
+        search.text = files.filter
+        location.editing = false
+        searchExpanded = false
+        pendingSelection = state.pending || []
+        pendingFolder = state.folder || ""
+        pendingRename = state.rename || false
+        view.clearSelection()
+        view.gridViewport = state.grid || null
+        view.listViewport = state.list || null
+        if (view.activeView) view.activeView.positionViewAtBeginning()
+        var gen = ++tabGeneration
+        Qt.callLater(function() {
+            if (gen !== tabGeneration) return
+            view.selection = files.rowsForPaths(state.selection || [])
+            view.anchorRow = files.indexOfPath(state.anchor || "")
+            view.restoreViewport(view.activeView, prefs.gridMode ? view.gridViewport : view.listViewport)
+            view.forceActiveFocus()
+        })
+        switchingTab = false
+    }
+    function switchTab(i) {
+        if (i === tabs.index || i < 0 || i >= tabs.count) return
+        saveTab(); switchingTab = true; tabs.activate(i); restoreTab()
+    }
+    function newTab(path) {
+        saveTab(); switchingTab = true
+        if (tabs.addTab(path)) restoreTab()
+        else { switchingTab = false; showToast(qsTr("Não foi possível abrir uma nova aba.")) }
+    }
+    function closeTab(i) {
+        if (tabs.count <= 1) return
+        saveTab(); switchingTab = true
+        var active = tabs.index === i
+        tabs.closeTab(i)
+        if (active) restoreTab()
+        else switchingTab = false
+    }
+    function favorite(path) {
+        if (!places.toggleFavorite(path)) showToast(qsTr("Não foi possível adicionar esta pasta aos favoritos."))
+    }
+
     function zoom(delta) { prefs.iconSize = prefs.iconSize + delta }
 
     function openDevice(device) {
@@ -48,6 +114,13 @@ GlassWindow {
 
     // ---------- Ações ----------
     function selectedPaths() { return files.pathsAt(view.selection) }
+    function showProperties() {
+        const paths = selectedPaths()
+        // The virtual trash view merges volumes; do not imply its local
+        // backing directory describes the entire virtual view.
+        if (!paths.length && inTrash) return
+        propertiesDialog.inspect(paths.length ? paths : [files.path])
+    }
 
     function doCopy()  { if (inTrash) return; var p = selectedPaths(); if (p.length) ops.copy(p) }
     function doCut()   { if (inTrash) return; var p = selectedPaths(); if (p.length) ops.cut(p) }
@@ -85,21 +158,14 @@ GlassWindow {
         if (inTrash) return
         var p = selectedPaths()
         if (p.length === 0) return
-        var list = []
-        var items = places.items
-        for (var i = 0; i < items.length; ++i)
-            if (!ops.isInTrash(items[i].path))
-                list.push({ name: items[i].name, icon: items[i].icon, path: items[i].path })
-        var devs = devices.items
-        for (var j = 0; j < devs.length; ++j)
-            if (devs[j].mounted)
-                list.push({ name: devs[j].name, icon: devs[j].icon, path: devs[j].path })
-        placePicker.mode = mode
+        placePicker.operationMode = mode
         placePicker.paths = p
         var what = p.length === 1 ? "«" + files.nameAt(view.selection[0]) + "»" : qsTr("%1 itens").arg(p.length)
-        placePicker.openWith(mode === "move" ? qsTr("Mover %1 para…").arg(what)
-                             : mode === "extract" ? qsTr("Extrair %1 para…").arg(what)
-                                                  : qsTr("Copiar %1 para…").arg(what), list)
+        placePicker.title = mode === "move" ? qsTr("Mover %1 para…").arg(what)
+                         : mode === "extract" ? qsTr("Extrair %1 para…").arg(what)
+                                              : qsTr("Copiar %1 para…").arg(what)
+        placePicker.folder = files.path
+        placePicker.open()
     }
 
     // Lixeira
@@ -131,17 +197,46 @@ GlassWindow {
         nameDialog.target = files.pathsAt([row])[0]
         nameDialog.openWith(qsTr("Renomear"), files.nameAt(row), qsTr("Renomear"), files.isDirAt(row))
     }
+    // Creation/rename now wait for the asynchronous snapshot of this folder.
+    property var pendingSelection: []
+    property string pendingFolder: ""
+    property bool pendingRename: false
+    function refreshAndSelect(paths, rename) {
+        pendingSelection = paths
+        pendingFolder = files.path
+        pendingRename = rename
+        files.refresh()
+    }
+    Connections {
+        target: files
+        function onNavigationError(message) { win.showToast(message) }
+        function onPathChanged() {
+            win.pendingSelection = []
+            win.pendingFolder = ""
+            win.pendingRename = false
+        }
+        function onLoadFinished() {
+            if (win.pendingFolder !== files.path) return
+            var paths = win.pendingSelection
+            var rename = win.pendingRename
+            win.pendingSelection = []
+            win.pendingFolder = ""
+            win.pendingRename = false
+            if (paths.length === 0) return
+            var rows = files.rowsForPaths(paths)
+            if (rows.length > 0) {
+                view.selection = rows
+                view.anchorRow = rows[0]
+                if (rename) win.startRename()
+            }
+        }
+    }
+
     // Novo arquivo (txt, md, odt, ods, odp, docx, xlsx): cria, seleciona e já pede o nome
     function newFile(kind) {
         if (inTrash) return
         var path = ops.createFile(files.path, kind)
-        if (path === "") return
-        files.refresh()
-        var row = files.indexOfPath(path)
-        if (row >= 0) {
-            view.selectOnly(row)
-            startRename()
-        }
+        if (path !== "") refreshAndSelect([path], true)
     }
 
     // Abrir com…
@@ -199,20 +294,27 @@ GlassWindow {
     function showToast(message) { toast.show(message) }
 
     // ---------- Atalhos ----------
-    Shortcut { sequences: ["Alt+Left"];  onActivated: files.goBack() }
-    Shortcut { sequences: ["Alt+Right"]; onActivated: files.goForward() }
-    Shortcut { sequences: ["Alt+Up"];    onActivated: files.goUp() }
+    Shortcut { sequences: ["Ctrl+L"]; enabled: !win.modalOpen; onActivated: win.editLocation() }
+    Shortcut { sequences: ["Ctrl+T"]; enabled: !win.modalOpen; onActivated: win.newTab(files.path) }
+    Shortcut { sequences: ["Ctrl+W"]; enabled: !win.modalOpen && tabs.count > 1; onActivated: win.closeTab(tabs.index) }
+    Shortcut { sequences: ["Ctrl+Tab"]; enabled: !win.modalOpen; onActivated: win.switchTab((tabs.index + 1) % tabs.count) }
+    Shortcut { sequences: ["Ctrl+Shift+Tab"]; enabled: !win.modalOpen; onActivated: win.switchTab((tabs.index + tabs.count - 1) % tabs.count) }
+    Shortcut { sequences: ["Ctrl+D"]; enabled: !win.typing && !win.inTrash; onActivated: win.favorite(files.path) }
+    Shortcut { sequences: ["Alt+Return", "Alt+Enter"]; enabled: !win.typing && (!win.inTrash || view.selection.length > 0); onActivated: win.showProperties() }
+    Shortcut { sequences: ["Alt+Left"]; enabled: !win.modalOpen; onActivated: files.goBack() }
+    Shortcut { sequences: ["Alt+Right"]; enabled: !win.modalOpen; onActivated: files.goForward() }
+    Shortcut { sequences: ["Alt+Up"]; enabled: !win.modalOpen; onActivated: files.goUp() }
     Shortcut { sequences: ["Backspace"]; enabled: !win.typing; onActivated: files.goUp() }
-    Shortcut { sequences: ["Return", "Enter"]; enabled: !win.typing && view.selection.length === 1
+    Shortcut { sequences: ["Return", "Enter"]; enabled: !win.typing && !view.activeFocus && view.selection.length === 1
                onActivated: files.open(view.selection[0]) }
-    Shortcut { sequences: ["F5"];            onActivated: files.refresh() }
-    Shortcut { sequences: ["Ctrl+F"];        onActivated: search.forceActiveFocus() }
-    Shortcut { sequences: ["Ctrl++", "Ctrl+="]; onActivated: win.zoom(8) }
-    Shortcut { sequences: ["Ctrl+-"];            onActivated: win.zoom(-8) }
-    Shortcut { sequences: ["Ctrl+0"];            onActivated: prefs.iconSize = 60 }
-    Shortcut { sequences: ["Ctrl+H"];        onActivated: files.showHidden = !files.showHidden }
-    Shortcut { sequences: ["Escape"]; enabled: !nameDialog.opened && !confirmDialog.opened
-               onActivated: { search.text = ""; view.forceActiveFocus(); view.clearSelection() } }
+    Shortcut { sequences: ["F5"]; enabled: !win.modalOpen;            onActivated: files.refresh() }
+    Shortcut { sequences: ["Ctrl+F"]; enabled: !win.modalOpen;        onActivated: win.focusSearch() }
+    Shortcut { sequences: ["Ctrl++", "Ctrl+="]; enabled: !win.modalOpen; onActivated: win.zoom(8) }
+    Shortcut { sequences: ["Ctrl+-"]; enabled: !win.modalOpen;            onActivated: win.zoom(-8) }
+    Shortcut { sequences: ["Ctrl+0"]; enabled: !win.modalOpen;            onActivated: prefs.iconSize = 60 }
+    Shortcut { sequences: ["Ctrl+H"]; enabled: !win.modalOpen;        onActivated: files.showHidden = !files.showHidden }
+    Shortcut { sequences: ["Escape"]; enabled: !win.modalOpen && !location.editing
+               onActivated: { search.text = ""; win.searchExpanded = false; view.forceActiveFocus(); view.clearSelection() } }
 
     Shortcut { sequences: ["Ctrl+C"];        enabled: !win.typing; onActivated: win.doCopy() }
     Shortcut { sequences: ["Ctrl+X"];        enabled: !win.typing; onActivated: win.doCut() }
@@ -234,21 +336,23 @@ GlassWindow {
     // ---------- Reações às operações ----------
     Connections {
         target: ops
-        function onErrorOccurred(message) { win.showToast(message) }
+        function onErrorOccurred(message) {
+            if (ops.busy) win.showToast(message)
+            else { operationResult.message = message; operationResult.open() }
+        }
         function onNotice(message) { win.showToast(message) }
+        function onSpecialFile(path, type) { specialDialog.ask(path, type) }
+        function onBusyChanged() { if (!ops.busy && specialDialog.opened) { specialDialog.answered = true; specialDialog.close() } }
         function onConflict(name, destDir, isDir, isExtract, canApplyAll) {
             conflictDialog.ask(name, destDir, isDir, isExtract, canApplyAll)
         }
         function onFinished(created) {
-            files.refresh()
-            if (created.length > 0) {
-                var rows = []
-                for (var i = 0; i < created.length; ++i) {
-                    var r = files.indexOfPath(created[i])
-                    if (r >= 0) rows.push(r)
-                }
-                if (rows.length > 0) { view.selection = rows; view.anchorRow = rows[0] }
-            }
+            var here = []
+            var prefix = files.path === "/" ? "/" : files.path + "/"
+            for (var i = 0; i < created.length; ++i)
+                if (created[i].startsWith(prefix) && created[i].substring(prefix.length).indexOf("/") < 0) here.push(created[i])
+            if (here.length > 0) win.refreshAndSelect(here, false)
+            else files.refresh()
         }
     }
 
@@ -279,6 +383,10 @@ GlassWindow {
             GlassMenuItem { text: qsTr("Outro aplicativo…"); onTriggered: win.chooseOtherApp() }
         }
 
+        GlassMenuItem { text: qsTr("Abrir em nova aba"); visible: view.selection.length === 1 && files.isDirAt(view.selection[0])
+                        onTriggered: win.newTab(files.pathAt(view.selection[0])) }
+        GlassMenuItem { text: qsTr("Alternar favorito"); visible: view.selection.length === 1 && files.isDirAt(view.selection[0])
+                        onTriggered: win.favorite(files.pathAt(view.selection[0])) }
         GlassMenuItem { text: qsTr("Abrir no terminal"); visible: win.menuSingleFolder
                         onTriggered: win.openTerminalSelected() }
 
@@ -298,6 +406,8 @@ GlassWindow {
         GlassMenuItem { text: qsTr("Compactar"); onTriggered: win.doCompress() }
         GlassMenuSeparator {}
         GlassMenuItem { text: qsTr("Mover para a lixeira"); onTriggered: win.doTrash() }
+        GlassMenuSeparator {}
+        GlassMenuItem { text: qsTr("Propriedades"); onTriggered: win.showProperties() }
     }
 
     GlassMenu {
@@ -319,6 +429,8 @@ GlassWindow {
         GlassMenuItem { text: files.showHidden ? qsTr("Ocultar arquivos ocultos")
                                                : qsTr("Mostrar arquivos ocultos")
                        onTriggered: files.showHidden = !files.showHidden }
+        GlassMenuSeparator {}
+        GlassMenuItem { text: qsTr("Propriedades"); onTriggered: win.showProperties() }
     }
 
     // Menus da lixeira
@@ -327,6 +439,8 @@ GlassWindow {
         GlassMenuItem { text: qsTr("Restaurar"); onTriggered: win.doRestore() }
         GlassMenuSeparator {}
         GlassMenuItem { text: qsTr("Excluir permanentemente"); onTriggered: win.askDelete() }
+        GlassMenuSeparator {}
+        GlassMenuItem { text: qsTr("Propriedades"); onTriggered: win.showProperties() }
     }
 
     GlassMenu {
@@ -351,14 +465,99 @@ GlassWindow {
         }
     }
 
-    PlacePicker {
+    PFileDialog {
         id: placePicker
-        fileOps: ops
-        onPicked: path => {
-            if (mode === "move") ops.moveTo(paths, path)
-            else if (mode === "extract") ops.extract(paths[0], path)
-            else ops.copyTo(paths, path)
+        objectName: "fineDirectoryPicker"
+        mode: PFileDialog.SelectFolder
+        property string operationMode
+        property var paths: []
+        onAccepted: {
+            if (operationMode === "move") ops.moveTo(paths, selectedFile)
+            else if (operationMode === "extract") ops.extract(paths[0], selectedFile)
+            else ops.copyTo(paths, selectedFile)
         }
+    }
+    SpecialFileDialog {
+        id: specialDialog
+        objectName: "fineSpecialDialog"
+        onAnswer: action => ops.resolveSpecial(action)
+    }
+    GlassDialog {
+        id: operationResult
+        objectName: "fineOperationResult"
+        property string message
+        width: Math.min(580, parent.width - 32)
+        contentItem: ColumnLayout {
+            spacing: 12
+            Text { Layout.fillWidth: true; text: qsTr("Resultado da operação"); color: Theme.text; font.pixelSize: Theme.fontTitle; font.weight: Font.DemiBold }
+            ScrollView {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(240, Math.max(60, resultText.contentHeight + 16))
+                clip: true
+                TextArea {
+                    id: resultText
+                    text: operationResult.message
+                    readOnly: true
+                    selectByMouse: true
+                    textFormat: TextEdit.PlainText
+                    wrapMode: TextEdit.Wrap
+                    color: Theme.text
+                    font.pixelSize: Theme.fontBody
+                    background: null
+                }
+            }
+            PillButton { Layout.alignment: Qt.AlignRight; text: qsTr("Fechar"); primary: true; onClicked: operationResult.close() }
+        }
+    }
+    PropertiesDialog { id: propertiesDialog; objectName: "fineProperties" }
+    GlassDialog {
+        id: aboutDialog
+        objectName: "fineAbout"
+        contentItem: ColumnLayout {
+            spacing: 12
+            Image { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 72; Layout.preferredHeight: 72; source: "qrc:/fine/fine.svg" }
+            Text { Layout.alignment: Qt.AlignHCenter; text: "Fine"; color: Theme.text; font.pixelSize: Theme.fontTitle; font.weight: Font.DemiBold }
+            Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Versão %1").arg(Qt.application.version); color: Theme.subtext; font.pixelSize: Theme.fontBody }
+            Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Gerenciador de arquivos do Perspicio OS"); color: Theme.text; font.pixelSize: Theme.fontBody }
+            Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Licença MIT"); color: Theme.subtext; font.pixelSize: Theme.fontSmall }
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 8
+                PillButton { text: "GitHub"; onClicked: Qt.openUrlExternally("https://github.com/PerspicioOS/fine") }
+                PillButton { text: qsTr("Fechar"); primary: true; onClicked: aboutDialog.close() }
+            }
+        }
+    }
+    GlassMenu {
+        id: mainMenu
+        GlassMenuItem { text: qsTr("Nova aba"); enabled: tabs.count < 32; onTriggered: win.newTab(files.path) }
+        GlassMenuItem { text: qsTr("Editar caminho"); onTriggered: win.editLocation() }
+        GlassMenuItem { text: qsTr("Buscar nesta pasta"); onTriggered: win.focusSearch() }
+        GlassMenuItem { text: qsTr("Restaurar"); visible: win.inTrash && view.selection.length > 0; onTriggered: win.doRestore() }
+        GlassMenuItem { text: qsTr("Esvaziar lixeira"); visible: win.inTrash; enabled: files.count > 0; onTriggered: win.askEmpty() }
+        GlassMenuItem { text: qsTr("Alternar favorito"); enabled: !win.inTrash; onTriggered: win.favorite(files.path) }
+        GlassMenuSeparator {}
+        GlassMenu {
+            title: qsTr("Ordenar por")
+            GlassMenuItem { text: (files.sortKey === 0 ? "✓  " : "    ") + qsTr("Nome"); onTriggered: files.setSort(0, files.descending) }
+            GlassMenuItem { text: (files.sortKey === 1 ? "✓  " : "    ") + qsTr("Tamanho"); onTriggered: files.setSort(1, files.descending) }
+            GlassMenuItem { text: (files.sortKey === 2 ? "✓  " : "    ") + qsTr("Tipo"); onTriggered: files.setSort(2, files.descending) }
+            GlassMenuItem { text: (files.sortKey === 3 ? "✓  " : "    ") + qsTr("Data"); onTriggered: files.setSort(3, files.descending) }
+            GlassMenuSeparator {}
+            GlassMenuItem { text: (!files.descending ? "✓  " : "    ") + qsTr("Crescente"); onTriggered: files.setSort(files.sortKey, false) }
+            GlassMenuItem { text: (files.descending ? "✓  " : "    ") + qsTr("Decrescente"); onTriggered: files.setSort(files.sortKey, true) }
+        }
+        GlassMenuItem { text: prefs.gridMode ? qsTr("Mostrar em lista") : qsTr("Mostrar em grade"); onTriggered: prefs.gridMode = !prefs.gridMode }
+        GlassMenuItem { text: files.showHidden ? qsTr("Ocultar arquivos ocultos") : qsTr("Mostrar arquivos ocultos"); onTriggered: files.showHidden = !files.showHidden }
+        GlassMenuItem { objectName: "fineThumbnailToggle"; text: prefs.showThumbnails ? qsTr("Ocultar miniaturas") : qsTr("Mostrar miniaturas"); onTriggered: prefs.showThumbnails = !prefs.showThumbnails }
+        GlassMenu {
+            title: qsTr("Tamanho dos ícones")
+            GlassMenuItem { text: qsTr("Aumentar"); onTriggered: win.zoom(8) }
+            GlassMenuItem { text: qsTr("Diminuir"); onTriggered: win.zoom(-8) }
+            GlassMenuItem { text: qsTr("Tamanho padrão"); onTriggered: prefs.iconSize = 60 }
+        }
+        GlassMenuSeparator {}
+        GlassMenuItem { text: qsTr("Sobre o Fine"); onTriggered: aboutDialog.open() }
     }
 
     ConfirmDialog {
@@ -378,15 +577,13 @@ GlassWindow {
         onSubmitted: value => {
             if (mode === "rename") {
                 if (ops.rename(target, value)) {
-                    files.refresh()
                     var dir = files.path === "/" ? "" : files.path
-                    view.selectOnly(files.indexOfPath(dir + "/" + value))
+                    win.refreshAndSelect([dir + "/" + value], false)
                 }
             } else {
                 var created = ops.createFolder(files.path, value)
                 if (created !== "") {
-                    files.refresh()
-                    view.selectOnly(files.indexOfPath(created))
+                    win.refreshAndSelect([created], false)
                 }
             }
         }
@@ -401,10 +598,12 @@ GlassWindow {
             Layout.preferredWidth: Theme.sidebarWidth
             Layout.fillHeight: true
             places: places.items
+            favorites: places.favorites
+            onFavoriteRemoved: path => places.removeFavorite(path)
             devices: devices.items
             currentPath: files.path
             cornerRadius: win.innerCornerRadius
-            onPlaceClicked: path => files.path = path
+            onPlaceClicked: path => files.navigateAddress(path)
             onDeviceClicked: device => win.openDevice(device)
             onEjectClicked: objectPath => devices.eject(objectPath)
             onItemsDropped: (path, urls) => win.dropItems(path, urls)
@@ -424,23 +623,33 @@ GlassWindow {
                 ToolbarButton { glyph: "↑"; accessibleName: qsTr("Subir");    enabled: files.canGoUp
                                 onClicked: files.goUp() }
 
-                Text {
-                    Layout.leftMargin: 8
+                LocationBar {
+                    id: location
+                    objectName: "fineLocation"
+                    visible: win.width >= 900 || !win.searchExpanded
                     Layout.fillWidth: true
-                    text: files.folderName
-                    color: Theme.text
-                    font.pixelSize: Theme.fontTitle
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
+                    Layout.minimumWidth: 100
+                    Layout.preferredHeight: Theme.searchHeight
+                    path: files.path
+                    onNavigate: address => { if (files.navigateAddress(address)) endEdit() }
+                    onFinishedEditing: view.forceActiveFocus()
+                }
+
+                ToolbarButton {
+                    objectName: "fineViewModeToggle"
+                    visible: location.visible
+                    glyph: prefs.gridMode ? "☰" : "▦"
+                    accessibleName: prefs.gridMode ? qsTr("Mostrar em lista") : qsTr("Mostrar em grade")
+                    onClicked: prefs.gridMode = !prefs.gridMode
                 }
 
                 PillButton {
-                    visible: win.inTrash && view.selection.length > 0
+                    visible: win.inTrash && win.width >= 1100 && view.selection.length > 0
                     text: qsTr("Restaurar")
                     onClicked: win.doRestore()
                 }
                 PillButton {
-                    visible: win.inTrash
+                    visible: win.inTrash && win.width >= 1100
                     enabled: files.count > 0
                     text: qsTr("Esvaziar lixeira")
                     onClicked: win.askEmpty()
@@ -448,40 +657,43 @@ GlassWindow {
 
                 SearchField {
                     id: search
+                    objectName: "fineSearch"
+                    visible: win.width >= 900 || win.searchExpanded
+                    Layout.fillWidth: win.width < 900 && win.searchExpanded
                     Layout.preferredWidth: Theme.searchWidth
                     Layout.minimumWidth: 110
                     Layout.preferredHeight: Theme.searchHeight
                     placeholderText: qsTr("Buscar nesta pasta")
-                    onTextChanged: files.filter = text
+                    onTextChanged: if (!win.switchingTab) files.filter = text
 
                     Connections {
                         target: files
                         function onFilterChanged() {
-                            if (search.text !== files.filter) search.text = files.filter
+                            if (!win.switchingTab && search.text !== files.filter) search.text = files.filter
                         }
                     }
                 }
 
-                // Zoom dos ícones (também: Ctrl + roda do mouse, Ctrl + / Ctrl -)
-                GlassSlider {
-                    visible: win.width >= 820
-                    Layout.preferredWidth: 84
-                    from: 36
-                    to: 144
-                    stepSize: 4
-                    value: prefs.iconSize
-                    onMoved: prefs.iconSize = value
-                }
-
                 ToolbarButton {
-                    glyph: prefs.gridMode ? "☰" : "▦"
-                    accessibleName: prefs.gridMode ? qsTr("Mostrar em lista") : qsTr("Mostrar em grade")
-                    onClicked: prefs.gridMode = !prefs.gridMode
+                    glyph: "⋮"
+                    accessibleName: qsTr("Mais opções")
+                    onClicked: mainMenu.popup()
                 }
+            }
+            TabStrip {
+                Layout.fillWidth: true
+                Layout.leftMargin: 10
+                Layout.rightMargin: 10
+                Layout.bottomMargin: 4
+                tabs: win.tabManager
+                onActivated: index => win.switchTab(index)
+                onClosed: index => win.closeTab(index)
+                onAdded: win.newTab(files.path)
             }
 
             FileView {
                 id: view
+                objectName: "fineFileView"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 model: files
@@ -489,6 +701,8 @@ GlassWindow {
                 onActivated: row => files.open(row)
                 gridMode: prefs.gridMode
                 iconSize: prefs.iconSize
+                thumbnailService: thumbnails
+                showThumbnails: prefs.showThumbnails
                 onZoomRequested: delta => win.zoom(delta)
                 onDropRequested: (destPath, urls) => win.dropItems(destPath, urls)
                 onContextRequested: row => {
@@ -499,6 +713,12 @@ GlassWindow {
                     }
                 }
             }
+            StatusBar {
+                objectName: "fineStatusBar"
+                Layout.fillWidth: true
+                model: files
+                selection: view.selection
+            }
         }
     }
 
@@ -508,7 +728,7 @@ GlassWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.horizontalCenterOffset: 110
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 19
+        anchors.bottomMargin: 19 + 26
         shown: ops.busy
         text: ops.statusText
         value: ops.progress
@@ -521,7 +741,7 @@ GlassWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.horizontalCenterOffset: 110
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: ops.busy ? 93 : 19
+        anchors.bottomMargin: (ops.busy ? 93 : 19) + 26
         maxWidth: parent.width - 298
         Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.durationFade } }
     }

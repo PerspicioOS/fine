@@ -1,5 +1,11 @@
 #include "apps.h"
 
+#include <QCache>
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QFileSystemWatcher>
+#include <QPointer>
+#include <QThread>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -67,6 +73,74 @@ QString currentDesktop()
     return d.isEmpty() ? QStringLiteral("KDE") : d.section(QLatin1Char(':'), 0, 0);
 }
 
+// Only accessed on the GUI/application thread. Other threads bypass it.
+// Watch files and directories, including parents for not-yet-created files;
+// expiry covers nested/unwatched directories, changed environment and TryExec.
+class CatalogCache : public QObject {
+public:
+    explicit CatalogCache(QObject *owner) : QObject(owner) {
+        connect(&watcher, &QFileSystemWatcher::fileChanged, this, [this] { invalidate(); });
+        connect(&watcher, &QFileSystemWatcher::directoryChanged, this, [this] { invalidate(); });
+    }
+    void invalidate() {
+        age.invalidate();
+        catalog.clear();
+        hasCatalog = false;
+        defaults.clear();
+        associations.clear();
+    }
+    void watch(const QString &path) {
+        if (watched.size() >= 1024 || path.isEmpty()) return;
+        QString existing = path;
+        while (!QFileInfo::exists(existing)) {
+            const auto parent = QFileInfo(existing).absolutePath();
+            if (parent == existing) return;
+            existing = parent;
+        }
+        if (watched.contains(existing)) return;
+        if (watcher.addPath(existing)) watched.insert(existing);
+    }
+    void prepare() {
+        const QString context = QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation).join('|')
+            + QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation).join('|')
+            + currentDesktop() + QLocale().name() + qEnvironmentVariable("PATH");
+        if (age.isValid() && !age.hasExpired(15000) && key == context) return;
+        invalidate();
+        const auto paths = watcher.files() + watcher.directories();
+        if (!paths.isEmpty()) watcher.removePaths(paths);
+        watched.clear();
+        key = context;
+        age.start();
+        const QStringList baseNames = {QStringLiteral("mimeapps.list"),
+            currentDesktop().toLower() + QStringLiteral("-mimeapps.list"),
+            QStringLiteral("defaults.list"), QStringLiteral("mimeinfo.cache")};
+        QStringList dirs = QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation);
+        for (const auto &data : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation))
+            dirs << QDir(data).filePath(QStringLiteral("applications"));
+        for (const auto &dir : dirs) {
+            watch(dir);
+            for (const auto &name : baseNames) watch(QDir(dir).filePath(name));
+        }
+    }
+    QFileSystemWatcher watcher;
+    QSet<QString> watched;
+    QElapsedTimer age;
+    QString key;
+    bool hasCatalog = false;
+    QList<Apps::App> catalog;
+    QCache<QString, QString> defaults{256}; // 256 MIME defaults
+    QCache<QString, QVariantList> associations{1024}; // cost is result rows
+};
+
+CatalogCache *cache()
+{
+    auto *app = QCoreApplication::instance();
+    if (!app || QThread::currentThread() != app->thread()) return nullptr;
+    static QPointer<CatalogCache> instance;
+    if (!instance) instance = new CatalogCache(app);
+    instance->prepare();
+    return instance;
+}
 } // namespace
 
 Apps::Apps(QObject *parent)
@@ -76,6 +150,10 @@ Apps::Apps(QObject *parent)
 
 QString Apps::defaultAppId(const QString &mime)
 {
+    auto *c = cache();
+    if (c) {
+        if (const auto *found = c->defaults.object(mime)) return *found;
+    }
     const QString xdgMime = QStandardPaths::findExecutable(QStringLiteral("xdg-mime"));
     if (xdgMime.isEmpty() || mime.isEmpty())
         return {};
@@ -85,7 +163,10 @@ QString Apps::defaultAppId(const QString &mime)
         pr.kill();
         return {};
     }
-    return QString::fromUtf8(pr.readAllStandardOutput()).trimmed();
+    const QString result = QString::fromUtf8(pr.readAllStandardOutput()).trimmed();
+    if (c && mime.size() <= 512 && result.size() <= 1024)
+        c->defaults.insert(mime, new QString(result));
+    return result;
 }
 
 QStringList Apps::desktopDirs()
@@ -94,18 +175,20 @@ QStringList Apps::desktopDirs()
                                      QStandardPaths::LocateDirectory);
 }
 
-QList<Apps::App> Apps::loadApps()
+static QList<Apps::App> scanApps(CatalogCache *c = nullptr)
 {
-    QList<App> apps;
+    QList<Apps::App> apps;
     QSet<QString> seen;
     const QString desktop = currentDesktop();
 
-    for (const QString &dirPath : desktopDirs()) {
+    for (const QString &dirPath : Apps::desktopDirs()) {
+        if (c) c->watch(dirPath);
         QDir dir(dirPath);
         QDirIterator it(dirPath, {QStringLiteral("*.desktop")}, QDir::Files,
                         QDirIterator::Subdirectories | QDirIterator::FollowSymlinks);
         while (it.hasNext()) {
             const QString file = it.next();
+            if (c) { c->watch(QFileInfo(file).absolutePath()); c->watch(file); }
             // id = caminho relativo com "/" trocado por "-" (padrão do freedesktop)
             QString id = dir.relativeFilePath(file);
             id.replace(QLatin1Char('/'), QLatin1Char('-'));
@@ -132,7 +215,7 @@ QList<Apps::App> Apps::loadApps()
                 && !QFileInfo(tryExec).isExecutable())
                 continue;
 
-            App a;
+            Apps::App a;
             a.id = id;
             a.name = localized(e, QStringLiteral("Name"));
             a.icon = e.value(QStringLiteral("Icon"));
@@ -143,6 +226,25 @@ QList<Apps::App> Apps::loadApps()
                 continue;
             apps << a;
         }
+    }
+    return apps;
+}
+
+QList<Apps::App> Apps::loadApps()
+{
+    auto *c = cache();
+    if (c && c->hasCatalog) return c->catalog;
+    auto apps = scanApps(c);
+    // Never truncate the menu. An exceptionally large catalog is simply
+    // not retained; account for UTF-16 strings and per-app/list overhead.
+    qsizetype bytes = 0;
+    for (const auto &a : std::as_const(apps)) {
+        bytes += 256 + 2 * (a.id.size() + a.name.size() + a.icon.size() + a.exec.size() + a.file.size());
+        for (const auto &mime : a.mimes) bytes += 32 + 2 * mime.size();
+    }
+    if (c && apps.size() <= 4096 && bytes <= 2 * 1024 * 1024) {
+        c->catalog = apps;
+        c->hasCatalog = true;
     }
     return apps;
 }
@@ -161,6 +263,10 @@ QString Apps::mimeName(const QString &path) const
 QVariantList Apps::appsFor(const QString &path)
 {
     const QMimeType mime = QMimeDatabase().mimeTypeForFile(path);
+    auto *c = cache();
+    if (c) {
+        if (const auto *found = c->associations.object(mime.name())) return *found;
+    }
     QStringList exact{mime.name()};
     exact << mime.aliases();
     const QStringList parents = mime.allAncestors();
@@ -185,6 +291,8 @@ QVariantList Apps::appsFor(const QString &path)
     QVariantList out;
     for (const App &a : std::as_const(first)) out << toMap(a);
     for (const App &a : std::as_const(second)) out << toMap(a);
+    if (c && c->hasCatalog && out.size() <= 1024)
+        c->associations.insert(mime.name(), new QVariantList(out), qMax<qsizetype>(1, out.size()));
     return out;
 }
 
@@ -247,7 +355,9 @@ bool Apps::openWith(const QStringList &paths, const QString &desktopId, bool mak
     if (paths.isEmpty())
         return false;
 
-    const QList<App> apps = loadApps();
+    // Never launch a cached Exec line: re-read the installed desktop entry
+    // at action time, retaining the validation and precedence of teste2.
+    const QList<App> apps = scanApps();
     const auto it = std::find_if(apps.cbegin(), apps.cend(),
                                  [&](const App &a) { return a.id == desktopId; });
     if (it == apps.cend())
@@ -263,6 +373,7 @@ bool Apps::openWith(const QStringList &paths, const QString &desktopId, bool mak
         if (!xdgMime.isEmpty()) {
             const QString mime = mimeName(paths.first());
             QProcess::execute(xdgMime, {QStringLiteral("default"), desktopId, mime});
+            if (auto *c = cache()) c->invalidate();
         }
     }
     return QProcess::startDetached(program, args, QFileInfo(paths.first()).absolutePath());

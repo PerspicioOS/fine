@@ -3,6 +3,10 @@
 #include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QTimer>
+#include <QVariantMap>
+#include <QThreadPool>
+#include <memory>
+#include "directoryreader.h"
 #include <QtQml/qqmlregistration.h>
 
 // Lista os arquivos da pasta atual e cuida da navegação (voltar, avançar, subir).
@@ -17,7 +21,11 @@ class FileModel : public QAbstractListModel
     Q_PROPERTY(bool canGoBack READ canGoBack NOTIFY historyChanged)
     Q_PROPERTY(bool canGoForward READ canGoForward NOTIFY historyChanged)
     Q_PROPERTY(bool canGoUp READ canGoUp NOTIFY pathChanged)
+    Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
+    Q_PROPERTY(int sortKey READ sortKey NOTIFY sortChanged)
+    Q_PROPERTY(bool descending READ descending NOTIFY sortChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    Q_PROPERTY(QVariantMap directorySummary READ directorySummary NOTIFY summaryChanged)
 
 public:
     enum Roles {
@@ -26,10 +34,14 @@ public:
         IsDirRole,
         SizeTextRole,
         ModifiedRole,
-        IconRole
+        IconRole,
+        ThumbnailCandidateRole,
+        ThumbnailStampRole
     };
 
     explicit FileModel(QObject *parent = nullptr);
+    ~FileModel() override;
+    bool loading() const { return m_loading; }
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -49,6 +61,11 @@ public:
     bool canGoForward() const { return m_historyPos < m_history.size() - 1; }
     bool canGoUp() const;
 
+    int sortKey() const { return m_sort.key; }
+    bool descending() const { return m_sort.descending; }
+    Q_INVOKABLE void setSort(int key, bool descending);
+    Q_INVOKABLE bool navigateAddress(const QString &address);
+    void setActive(bool active);
     Q_INVOKABLE void open(int row);
     Q_INVOKABLE void goBack();
     Q_INVOKABLE void goForward();
@@ -58,35 +75,63 @@ public:
     Q_INVOKABLE QString nameAt(int row) const;
     Q_INVOKABLE bool isDirAt(int row) const;
     Q_INVOKABLE int indexOfPath(const QString &path) const;
+    Q_INVOKABLE QVariantList rowsForPaths(const QStringList &paths) const;
+    Q_INVOKABLE QString pathAt(int row) const;
+    QVariantMap directorySummary() const;
+    Q_INVOKABLE QVariantMap selectionSummary(const QVariantList &rows) const;
     Q_INVOKABLE QStringList urlsAt(const QVariantList &rows) const;   // file:// para arrastar
 
 signals:
     void pathChanged();
+    void sortChanged();
+    void navigationError(const QString &message);
     void filterChanged();
     void showHiddenChanged();
     void historyChanged();
     void countChanged();
+    void summaryChanged();
+    void loadingChanged();
+    void loadFinished();
+    void contentsAboutToChange();
+    void contentsChanged();
 
 private:
-    struct Entry {
-        QString name;
-        QString path;
-        bool isDir;
-        QString sizeText;
-        QString modified;
-        QString icon;
+    using Entry = DirectoryReader::Entry;
+    using Entries = DirectoryReader::Entries;
+    bool navigate(const QString &path, bool addToHistory);
+    bool lessEntry(const Entry &a, const Entry &b) const { return DirectoryReader::less(a, b, m_sort); }
+    void beginLoad(bool progressive);
+    void acceptBatch(quint64 generation, Entries &&entries, bool progressive);
+    void finishLoad(quint64 generation, const DirectoryReader::Result &result, bool progressive);
+    void setLoading(bool value);
+    void rebuildVisible();
+    void applyVisible(const Entries &desired);
+    bool matches(const Entry &entry) const;
+    void scheduleRefresh();
+    struct Summary {
+        int files = 0, folders = 0, known = 0;
+        quint64 bytes = 0;
+        bool overflow = false;
+        void include(const Entry &entry);
+        QVariantMap map() const;
     };
+    Summary m_summary;
 
-    void navigate(const QString &path, bool addToHistory);
-    void load();
-
+    DirectoryReader::Sort m_sort;
+    bool m_active = true, m_dirty = false;
     QString m_path;
     QString m_filter;
     bool m_showHidden = false;
-    QList<Entry> m_entries;
+    Entries m_entries;
+    Entries m_all;
+    Entries m_pending;
+    QThreadPool m_pool;
+    std::shared_ptr<std::atomic_bool> m_cancel;
+    quint64 m_generation = 0;
+    bool m_loading = false;
+    bool m_refreshPending = false;
     QStringList m_history;
     int m_historyPos = -1;
     QFileSystemWatcher m_watcher;
-    QStringList m_extraWatched;   // lixeiras de discos externos (quando a Lixeira está aberta)
     QTimer m_refreshTimer;
 };

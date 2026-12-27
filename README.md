@@ -1,110 +1,86 @@
-# Fine — gerenciador de arquivos do Perspicio OS  (v0.1.6)
+# Fine
 
-C++ / Qt 6 (QML). Requer Qt >= 6.7 (o Debian 13 traz 6.8).
+Fine é o gerenciador de arquivos do Perspicio OS. A versão estável **0.2.0**
+utiliza C++17, Qt 6/QML e Perspicio UI, com foco em simplicidade, responsividade
+e privacidade. Licença [MIT](LICENSE).
 
-A aparência (tema claro e escuro, janela Liquid Glass com desfoque, menus, botões, diálogos,
-barra lateral) vem do **Perspicio UI** (`import Perspicio.UI`), a biblioteca compartilhada do
-Perspicio OS: https://github.com/PerspicioOS/perspicio-ui. O Fine guarda só o que é de
-gerenciador de arquivos (modelos de pastas, operações, dispositivos, locais, navegação).
+## Plataforma e instalação
 
-## Antes de compilar: instale o Perspicio UI
-    cd perspicio-ui && ./build-deb.sh
-    sudo apt install ../qml6-module-perspicio-ui_*.deb
+O alvo de distribuição é Debian 13 (Trixie), amd64, com Qt 6.8.2 e
+Perspicio UI da série 0.1 (no mínimo 0.1.5~teste2, anterior a 0.2~).
+Para instalar o pacote local, com o Perspicio UI disponível:
 
-## Gerar o pacote .deb (Debian 13)
-    ./build-deb.sh
-    sudo apt install ../fine_0.1.6_amd64.deb
+```sh
+sudo apt install ./fine_0.2.0_amd64.deb
+```
 
-O script instala o necessário para compilar, gera o pacote na pasta acima e
-corrige datas de arquivos (evita erro de relógio ao descompactar o zip).
+O Fine utiliza o UDisks2 do sistema para unidades externas e o libarchive-tools
+para arquivos compactados. Não inicia serviços residentes, não contém
+telemetria e não mantém miniaturas em disco.
 
-## Compilar sem empacotar (para testar)
-    sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev \
-        qt6-declarative-dev-tools qml6-module-qtquick qml6-module-qtquick-controls \
-        qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-templates \
-        qml6-module-qtqml-workerscript qt6-tools-dev qt6-l10n-tools breeze-icon-theme udisks2
-    # e o pacote qml6-module-perspicio-ui (veja acima)
-    cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-    cmake --build build
-    ./build/fine            # ou: ./build/fine /caminho/da/pasta
+## Compilação e testes
 
-## Tornar o Fine o gerenciador de pastas padrão
-Para um usuário:
-    xdg-mime default fine.desktop inode/directory
-Na ISO (para todos os usuários novos), crie /etc/skel/.config/mimeapps.list com:
-    [Default Applications]
-    inode/directory=fine.desktop;
+Em Debian 13, instale o pacote de desenvolvimento/execução do Perspicio UI
+(`qml6-module-perspicio-ui`, versão compatível). Com o repositório de
+dependências configurado, instale as dependências declaradas em
+`debian/control`. Para gerar o pacote:
 
-## Atalhos
-Alt+←/→ voltar/avançar · Alt+↑ ou Backspace subir · Enter abrir · Ctrl+F buscar
-Ctrl+C copiar · Ctrl+X recortar · Ctrl+V colar · Delete lixeira · F2 renomear
-Ctrl+Shift+N nova pasta · Ctrl+A selecionar tudo · Ctrl+H ocultos · F5 atualizar · Esc limpar
-Zoom: Ctrl + roda do mouse · Ctrl + / Ctrl - · Ctrl 0 (tamanho padrão) · controle na barra de cima
+```sh
+./build-deb.sh
+```
 
-## Seleção
-Clique seleciona; Ctrl+clique soma ou tira um item; Shift+clique seleciona um intervalo;
-arrastar no espaço vazio desenha um retângulo que seleciona o que ele tocar (com Ctrl, soma).
-Clique direito abre o menu.
+Alternativamente, para compilar e executar os testes diretamente:
 
-## Mover e copiar
-- Arrastar e soltar: arraste arquivos para uma pasta da janela ou para um lugar da barra lateral
-  (Início, Downloads, pendrive...). No mesmo disco move; para outro disco (ex.: pendrive) copia.
-  Ctrl ao soltar força copiar; Shift força mover. Soltar na Lixeira envia para a lixeira.
-- Arrastar para fora da janela: o Fine passa a usar o arrasto do sistema e dá para soltar em outra
-  janela do Fine ou em outros programas (quem recebe decide se copia ou move).
-- Menu de clique direito: "Mover para…" e "Copiar para…" (escolhe o destino numa lista).
-- Recortar (Ctrl+X) + Colar (Ctrl+V) também move.
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
 
-## Abrir no terminal
-Botão direito numa pasta, ou no espaço vazio (abre na pasta atual) > **Abrir no terminal**.
-O Fine usa o terminal padrão do usuário, nesta ordem: o escolhido nas configurações do KDE,
-`xdg-terminal-exec`, `vox` (terminal nativo do Perspicio OS), `x-terminal-emulator` (Debian; se apontar
-para o Vox ou outro, vale o que o usuário escolheu) e uma lista de emuladores conhecidos (Vox, Konsole, GNOME Terminal, Xfce Terminal, Kitty, Alacritty, Foot, WezTerm,
-Tilix, Terminator, xterm…). Nenhum é obrigatório; sem terminal instalado o Fine mostra um aviso.
-O terminal é iniciado sem shell intermediário (o caminho é passado como argumento), em qualquer pasta
-local, com espaços, acentos ou caracteres especiais no nome.
+Os testes usam diretórios temporários, arquivos descartáveis e respostas
+controladas do UDisks2. Há testes de regressão de permissões, lixeira,
+arquivos especiais, links simbólicos, arquivos compactados, concorrência,
+navegação, pesquisa, seleção, propriedades e miniaturas. Os testes QML usam
+renderização software e plataforma offscreen; não substituem uma verificação
+visual no Plasma/KWin nem um teste de remoção física de dispositivo.
 
-## Novo arquivo, Abrir com e Extrair
-- Botão direito no espaço vazio > **Novo arquivo**: nota, documento, planilha e apresentação
-  (formatos abertos do LibreOffice, que o Word e o Excel também abrem). O arquivo já nasce selecionado
-  para você dar o nome.
-- Botão direito num arquivo > **Abrir com**: aplicativos recomendados para aquele tipo e "Outro aplicativo…"
-  (lista completa, com busca e a opção "Sempre usar este aplicativo para este tipo de arquivo").
-- Botão direito num arquivo compactado (zip, tar, tar.gz, tar.xz, 7z, rar, iso…) > **Extrair aqui** ou
-  **Extrair para…**. Os arquivos vão para uma pasta nova com o nome do arquivo compactado.
-- **Compactar** para um ou vários itens selecionados.
-- **Aplicativos nativos do Perspicio OS** (PImage, PText, PMedia, PPDF, PZip, Vox): o Fine não os exige nem
-  os força. Duplo clique e "Abrir com" seguem as associações de tipo (MIME) e o aplicativo padrão de cada
-  usuário (padrão XDG, `xdg-mime`/`mimeapps.list`); se um deles estiver instalado, aparece sozinho na lista.
-  Só o **PZip** tem tratamento próprio: se ele estiver instalado **e** for o aplicativo padrão do usuário para
-  aquele tipo de arquivo, **Extrair aqui**, **Extrair para…** e **Compactar** chamam o `pzip --gui` (senhas,
-  RAR, 7Z). Caso contrário o Fine usa o próprio motor (bsdtar/zip/7z), como antes.
-- Precisa de `libarchive-tools` (bsdtar); `zip`, `unzip` e `p7zip-full` são recomendados.
+## Arquitetura
 
-## Destino e nomes repetidos
-- "Mover para…", "Copiar para…" e "Extrair para…" abrem um seletor onde você entra nas pastas até achar
-  a certa e confirma com o botão azul.
-- Se já existir um item com o mesmo nome no destino, o Fine pergunta: Substituir, Manter os dois (cria
-  "nome (2)"), Ignorar ou Cancelar. Ao extrair para uma pasta que já existe, "Substituir" extrai por cima
-  e troca só os arquivos de mesmo nome.
+- `src/filemodel.*`, `directoryreader.*` e `tabmanager.*`: leitura
+  assíncrona de diretórios, cancelamento, pesquisa em memória, atualização
+  incremental e navegação independente por abas.
+- `src/safefiles.*`, `fileoperations.*` e `trashstore.*`: validação
+  de caminhos, transferência segura, recuperação de substituições,
+  preservação de metadados e lixeira FreeDesktop.
+- `src/devices.*`: montagem e ejeção via D-Bus/UDisks2, com confirmação
+  antes de anunciar remoção segura.
+- `src/thumbnails.*`, `pngthumbnail.*`, `iconprovider.*`,
+  `apps.*` e `fileproperties.*`: recursos locais, caches limitados,
+  miniaturas assíncronas e cálculo de propriedades.
+- `qml/`: interface do gerenciador, usando o módulo compartilhado
+  Perspicio UI; `i18n/`: catálogo inglês (português é o idioma-fonte).
+- `tests/`: Qt Test, CTest e utilitários de benchmark.
 
-## Lixeira
-Delete envia para a lixeira. Em discos externos (HD, pendrive) o Linux guarda a lixeira no próprio
-disco (pasta oculta .Trash-UID); a "Lixeira" do Fine mostra os itens do computador e dos discos
-conectados juntos. Permite Restaurar, Excluir permanentemente (com confirmação) e Esvaziar lixeira.
+## Segurança e limites
 
-## Pendrives e discos
-Aparecem em "Dispositivos" (via UDisks2). Clique para abrir (monta se preciso); o botão de
-ejetar desmonta e desliga com segurança.
+Transferências entre volumes só removem a origem após a publicação bem-sucedida
+do destino. Links simbólicos são transferidos como links, não como o conteúdo
+apontado. Arquivos especiais incompatíveis não são lidos nem copiados como
+arquivos normais; cópias podem ser incompletas quando o usuário decide
+ignorar itens. A lixeira é validada por volume e permissões.
+Os diretórios internos legítimos preexistentes podem ser ajustados para
+0700 sem chmod recursivo. A disponibilidade de permissões e datas depende
+do sistema de arquivos.
 
-## Licença
-**MIT** — veja [LICENSE](LICENSE). Copyright (c) 2026 Perspicio OS. Antes da 0.1.4 o código do Fine
-usava GPL-3+ como ponto de partida; a mudança para MIT vale para todo o código original do projeto
-(todo ele é de autoria do Perspicio OS; o Fine não contém código de terceiros). Qt e as demais
-bibliotecas continuam com as suas próprias licenças.
+A resolução de miniaturas acompanha o tamanho do ícone; o cache de imagens
+tem orçamento de 4 MiB (as texturas visíveis e buffers transitórios dos
+decodificadores são contabilizados separadamente pelo sistema). A leitura de
+propriedades de diretórios é assíncrona, não segue links simbólicos e não
+atravessa outras montagens.
 
-## Fundo desfocado
-No KDE/KWin o Fine pede o efeito de desfoque ("vidro fosco") atrás da janela. Se o efeito estiver
-desligado em Configurações > Efeitos da área de trabalho > Desfoque, o Fine usa um fundo mais
-firme automaticamente. O desfoque é feito pela janela do Perspicio UI (a opção `PERSPICIO_UI_BLUR`
-fica na compilação da biblioteca, não do Fine).
+## Versão 0.2.0
+
+A versão estável consolida as etapas de segurança, desempenho, usabilidade
+e refinamento aprovadas até a 0.2.0~teste7, sem novos recursos.
+Veja [debian/changelog](debian/changelog) e
+[docs/validacao-0.2.0.md](docs/validacao-0.2.0.md) para detalhes.

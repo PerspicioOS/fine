@@ -10,6 +10,7 @@ Preferences::Preferences(QObject *parent)
                         m_settings.value(QStringLiteral("view/iconSize"), kDefaultIconSize).toInt(),
                         kMaxIconSize);
     m_gridMode = m_settings.value(QStringLiteral("view/gridMode"), true).toBool();
+    m_showThumbnails = m_settings.value(QStringLiteral("view/showThumbnails"), true).toBool();
     m_showHidden = m_settings.value(QStringLiteral("view/showHidden"), false).toBool();
 }
 
@@ -39,4 +40,12 @@ void Preferences::setShowHidden(bool show)
     m_showHidden = show;
     m_settings.setValue(QStringLiteral("view/showHidden"), show);
     emit showHiddenChanged();
+}
+
+void Preferences::setShowThumbnails(bool show)
+{
+    if (m_showThumbnails == show) return;
+    m_showThumbnails = show;
+    m_settings.setValue(QStringLiteral("view/showThumbnails"), show);
+    emit showThumbnailsChanged();
 }

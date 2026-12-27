@@ -7,14 +7,60 @@ import Fine
 Item {
     id: root
 
+    focus: true
+    activeFocusOnTab: true
+    property int keyboardRow: -1
+    Keys.onPressed: event => {
+        if (!model || !model.count || !activeView) return
+        var row = keyboardRow >= 0 && keyboardRow < model.count ? keyboardRow : (selection.length ? selection[selection.length-1] : 0)
+        var columns = gridMode ? Math.max(1, Math.floor((activeView.width - activeView.leftMargin - activeView.rightMargin) / cellW)) : 1
+        var page = Math.max(1, Math.floor(activeView.height / (gridMode ? cellH : rowH))) * columns
+        var next = row
+        switch (event.key) {
+        case Qt.Key_Left: next -= 1; break
+        case Qt.Key_Right: next += 1; break
+        case Qt.Key_Up: next -= columns; break
+        case Qt.Key_Down: next += columns; break
+        case Qt.Key_Home: next = 0; break
+        case Qt.Key_End: next = model.count-1; break
+        case Qt.Key_PageUp: next -= page; break
+        case Qt.Key_PageDown: next += page; break
+        case Qt.Key_Space: handleClick(row, Qt.LeftButton, Qt.ControlModifier); event.accepted = true; return
+        case Qt.Key_Return:
+        case Qt.Key_Enter: if (event.modifiers & Qt.AltModifier) return; if (selection.length === 1) activated(selection[0]); event.accepted = true; return
+        case Qt.Key_Menu: contextRequested(selection.length ? selection[0] : -1); event.accepted = true; return
+        default: return
+        }
+        if (selection.length === 0 && keyboardRow < 0 && event.key !== Qt.Key_End && event.key !== Qt.Key_PageDown) next = 0
+        next = Math.max(0, Math.min(model.count-1, next))
+        keyboardRow = next
+        if (!(event.modifiers & Qt.ControlModifier)) handleClick(next, Qt.LeftButton, event.modifiers)
+        activeView.positionViewAtIndex(next, gridMode ? GridView.Contain : ListView.Contain)
+        event.accepted = true
+    }
     property var model
     property bool gridMode: true
     property int iconSize: 60
+    property var thumbnailService: null
+    property bool showThumbnails: false
     property string emptyText: qsTr("Esta pasta está vazia")
 
     // Linhas selecionadas (Ctrl = somar, Shift = intervalo, arrastar no fundo = retângulo)
     property var selection: []
     property int anchorRow: -1
+    property var selectionLookup: ({})
+    onSelectionChanged: {
+        var lookup = {}
+        for (var i = 0; i < selection.length; ++i) lookup[selection[i]] = true
+        selectionLookup = lookup
+    }
+    readonly property var activeView: viewLoader.item
+    property var gridViewport: null
+    property var listViewport: null
+    property var savedSelection: []
+    property var savedBandBase: []
+    property string savedAnchor: ""
+    property var savedViewport: null
     property var bandBase: []
 
     // Medidas que acompanham o zoom
@@ -28,12 +74,13 @@ Item {
     signal dropRequested(string destPath, var urls)   // urls vazio = itens selecionados daqui
     signal zoomRequested(int delta)
 
-    function isSelected(row) { return selection.indexOf(row) !== -1 }
-    function clearSelection() { selection = []; anchorRow = -1 }
+    function isSelected(row) { return selectionLookup[row] === true }
+    function clearSelection() { selection = []; anchorRow = -1; keyboardRow = -1 }
     function selectOnly(row) {
         if (row < 0) { clearSelection(); return }
         selection = [row]
         anchorRow = row
+        keyboardRow = row
     }
     function selectAll() {
         var all = []
@@ -42,6 +89,8 @@ Item {
     }
 
     function handleClick(row, button, modifiers) {
+        forceActiveFocus()
+        keyboardRow = row
         if (button === Qt.RightButton) {
             if (row < 0) clearSelection()
             else if (!isSelected(row)) selectOnly(row)
@@ -69,10 +118,87 @@ Item {
         }
     }
 
+    // Preserve the actual file paths, never row numbers across a model diff.
+    function rememberViewport(v) {
+        if (!v || !model || model.count === 0) return null
+        var x = v.contentX + v.leftMargin + 4
+        for (var dy = 0; dy <= Math.max(cellH, rowH) + 20; dy += 4) {
+            var i = v.indexAt(x, v.contentY + dy)
+            if (i < 0) continue
+            var item = v.itemAtIndex(i)
+            if (item) return {path: model.pathAt(i), offset: item.y - v.contentY}
+        }
+        return null
+    }
+
+    function restoreViewport(v, anchor) {
+        if (!v || !anchor) return
+        var row = model.indexOfPath(anchor.path)
+        if (row < 0) return
+        v.forceLayout()
+        var currentItem = v.itemAtIndex(row)
+        if (currentItem && Math.abs(currentItem.y - v.contentY - anchor.offset) < 1) return
+        v.positionViewAtIndex(row, root.gridMode ? GridView.Beginning : ListView.Beginning)
+        v.forceLayout()
+        var item = v.itemAtIndex(row)
+        if (item) {
+            v.contentY = item.y - anchor.offset
+            v.returnToBounds()
+        }
+    }
+
+    function selectPaths(paths) {
+        var rows = model.rowsForPaths(paths)
+        if (rows.length > 0) {
+            selection = rows
+            anchorRow = rows[0]
+        }
+    }
+
     Connections {
         target: root.model
-        function onModelReset() { root.clearSelection() }
+        function onModelReset() {
+            root.clearSelection()
+            root.gridViewport = null
+            root.listViewport = null
+            root.bandBase = []
+            root.dragging = false
+            root.endBand()
+            if (root.activeView) root.activeView.positionViewAtBeginning()
+        }
+        function onContentsAboutToChange() {
+            root.savedSelection = root.model.pathsAt(root.selection)
+            root.savedBandBase = root.model.pathsAt(root.bandBase)
+            root.savedAnchor = root.model.pathAt(root.anchorRow)
+            root.savedViewport = root.rememberViewport(root.activeView)
+            if (root.dragging) root.dragging = false
+            root.endBand()
+        }
+        function onContentsChanged() {
+            root.selection = root.model.rowsForPaths(root.savedSelection)
+            root.bandBase = root.model.rowsForPaths(root.savedBandBase)
+            root.anchorRow = root.model.indexOfPath(root.savedAnchor)
+            root.keyboardRow = root.anchorRow
+            root.restoreViewport(root.activeView, root.savedViewport)
+            root.savedSelection = []
+            root.savedBandBase = []
+        }
     }
+
+    // Keep the independent scroll anchors of the two modes, without keeping
+    // the inactive view, delegates or their icons alive.
+    function switchView() {
+        var old = viewLoader.item
+        if (old) {
+            if (old.objectName === "fineGrid") gridViewport = rememberViewport(old)
+            else listViewport = rememberViewport(old)
+        }
+        viewLoader.sourceComponent = root.gridMode ? gridComponent : listComponent
+        restoreViewport(viewLoader.item, root.gridMode ? gridViewport : listViewport)
+    }
+
+    Component.onCompleted: switchView()
+    onGridModeChanged: { if (viewLoader.item) switchView() }
 
     // ---------- Seleção por retângulo ----------
     property bool bandActive: false
@@ -89,7 +215,8 @@ Item {
         bandRect = Qt.rect(x1, y1, x2 - x1, y2 - y1)
         bandActive = true
 
-        var v = gridMode ? grid : list
+        var v = activeView
+        if (!v) return
         var stepX = gridMode ? Math.max(16, cellW / 2) : 1000000
         var stepY = gridMode ? Math.max(16, cellH / 2) : Math.max(10, rowH / 2)
         var found = {}
@@ -199,10 +326,17 @@ Item {
         }
     }
 
+    Loader {
+        id: viewLoader
+        anchors.fill: parent
+    }
+
     // ---------- Grade ----------
+    Component {
+    id: gridComponent
     GridView {
         id: grid
-        visible: root.gridMode
+        objectName: "fineGrid"
         anchors.fill: parent
         topMargin: 12; leftMargin: 12; rightMargin: 12; bottomMargin: 12
         cellWidth: root.cellW
@@ -225,6 +359,8 @@ Item {
             required property string name
             required property string filePath
             required property string iconName
+            required property bool thumbnailCandidate
+            required property string thumbnailStamp
             required property bool isDir
             readonly property bool picked: root.isSelected(index)
 
@@ -250,9 +386,16 @@ Item {
                         size: root.iconSize
                         isDir: cell.isDir
                         iconName: cell.iconName
+                        thumbnailService: root.thumbnailService
+                        filePath: cell.filePath
+                        thumbnailStamp: cell.thumbnailStamp
+                        thumbnailActive: root.showThumbnails && cell.thumbnailCandidate && cell.visible
+                            && cell.y + cell.height > grid.contentY && cell.y < grid.contentY + grid.height
+                            && cell.x + cell.width > grid.contentX && cell.x < grid.contentX + grid.width
                     }
                     Text {
                         width: parent.width
+                        textFormat: Text.PlainText
                         text: cell.name
                         color: Theme.text
                         font.pixelSize: root.iconSize >= 96 ? Theme.fontBody : Theme.fontSmall
@@ -302,10 +445,13 @@ Item {
         }
     }
 
+    }
     // ---------- Lista ----------
+    Component {
+    id: listComponent
     ListView {
         id: list
-        visible: !root.gridMode
+        objectName: "fineList"
         anchors.fill: parent
         topMargin: 12; leftMargin: 12; rightMargin: 12; bottomMargin: 12
         clip: true
@@ -327,6 +473,8 @@ Item {
             required property string name
             required property string filePath
             required property string iconName
+            required property bool thumbnailCandidate
+            required property string thumbnailStamp
             required property bool isDir
             required property string sizeText
             required property string modified
@@ -350,10 +498,16 @@ Item {
                     size: root.listIcon
                     isDir: row.isDir
                     iconName: row.iconName
+                    thumbnailService: root.thumbnailService
+                    filePath: row.filePath
+                    thumbnailStamp: row.thumbnailStamp
+                    thumbnailActive: root.showThumbnails && row.thumbnailCandidate && row.visible
+                        && row.y + row.height > list.contentY && row.y < list.contentY + list.height
                     Layout.preferredWidth: root.listIcon
                     Layout.preferredHeight: root.listIcon
                 }
                 Text {
+                    textFormat: Text.PlainText
                     text: row.name
                     color: Theme.text
                     font.pixelSize: Theme.fontBody
@@ -413,6 +567,7 @@ Item {
         }
     }
 
+    }
     // Retângulo de seleção
     Rectangle {
         visible: root.bandActive
@@ -430,7 +585,7 @@ Item {
     // ---------- Pasta vazia ----------
     Text {
         anchors.centerIn: parent
-        visible: root.model && root.model.count === 0
+        visible: root.model && !root.model.loading && root.model.count === 0
         text: root.model && root.model.filter.length > 0 ? qsTr("Nada encontrado")
                                                          : root.emptyText
         color: Theme.subtext
