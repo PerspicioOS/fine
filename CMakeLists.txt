@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Fine VERSION 0.2.0 LANGUAGES CXX)
+project(Fine VERSION 0.2.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -82,6 +82,7 @@ target_compile_definitions(fine PRIVATE FINE_VERSION="${PROJECT_VERSION}")
 # ---------- Instalação ----------
 install(TARGETS fine RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES data/fine.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES data/org.perspicioos.fine.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
 install(FILES data/icons/fine.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 foreach(size 48 64 128 256)
     if(EXISTS ${CMAKE_SOURCE_DIR}/data/icons/fine-${size}.png)

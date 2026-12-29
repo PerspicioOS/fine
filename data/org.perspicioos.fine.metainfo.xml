@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 Perspicio OS -->
+<component type="desktop-application">
+  <id>org.perspicioos.fine</id>
+  <launchable type="desktop-id">fine.desktop</launchable>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Fine</name>
+  <summary>Simple and light file manager for Perspicio OS</summary>
+  <summary xml:lang="pt-BR">Gerenciador de arquivos simples e leve do Perspicio OS</summary>
+  <developer id="org.perspicioos">
+    <name>Perspicio OS</name>
+  </developer>
+  <description>
+    <p>Fine is the file manager of Perspicio OS, focused on simplicity, responsiveness and privacy.</p>
+    <p xml:lang="pt-BR">O Fine é o gerenciador de arquivos do Perspicio OS, com foco em simplicidade, rapidez e privacidade.</p>
+    <ul>
+      <li>Independent tabs and search in the current folder</li>
+      <li xml:lang="pt-BR">Abas independentes e pesquisa na pasta atual</li>
+      <li>Copy and move by dragging, with a choice when names conflict</li>
+      <li xml:lang="pt-BR">Copiar e mover arrastando, com escolha quando os nomes se repetem</li>
+      <li>Trash, compressed files and image thumbnails</li>
+      <li xml:lang="pt-BR">Lixeira, arquivos compactados e miniaturas de imagens</li>
+      <li>External drives: mount and safely remove</li>
+      <li xml:lang="pt-BR">Unidades externas: montar e remover com segurança</li>
+      <li>No telemetry and no background services</li>
+      <li xml:lang="pt-BR">Sem telemetria e sem serviços em segundo plano</li>
+    </ul>
+  </description>
+  <categories>
+    <category>System</category>
+    <category>FileManager</category>
+  </categories>
+  <url type="homepage">https://github.com/PerspicioOS/fine</url>
+  <url type="bugtracker">https://github.com/PerspicioOS/fine/issues</url>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>fine</binary>
+    <mediatype>inode/directory</mediatype>
+  </provides>
+  <releases>
+    <release version="0.2.1" date="2026-12-29"/>
+    <release version="0.2.0" date="2026-12-27"/>
+  </releases>
+</component>
