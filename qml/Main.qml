@@ -36,6 +36,11 @@ GlassWindow {
         files.showHidden = prefs.showHidden
         if (startPath !== "")
             files.path = startPath
+        // fine --select: a escolha espera a leitura da pasta, como a de um arquivo recém-criado
+        if (startSelection !== "") {
+            pendingSelection = [startSelection]
+            pendingFolder = files.path
+        }
     }
 
     // Lembra se os arquivos ocultos estavam visíveis
@@ -227,6 +232,7 @@ GlassWindow {
             if (rows.length > 0) {
                 view.selection = rows
                 view.anchorRow = rows[0]
+                view.activeView.positionViewAtIndex(rows[0], prefs.gridMode ? GridView.Contain : ListView.Contain)
                 if (rename) win.startRename()
             }
         }

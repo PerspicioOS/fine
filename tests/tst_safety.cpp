@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTranslator>
@@ -632,6 +633,14 @@ private slots:
         const QString bsdtar = QStandardPaths::findExecutable("bsdtar");
         QVERIFY2(!bsdtar.isEmpty(), "Install libarchive-tools for the archive regression test");
         QTemporaryDir d; QVERIFY(d.isValid());
+        // Com o PZip instalado e padrão, o Fine entrega o pedido a ele e abre uma janela. Aqui se testa o motor do
+        // próprio Fine: só as ferramentas dele ficam à vista.
+        QTemporaryDir tools; QVERIFY(tools.isValid());
+        QVERIFY(QFile::link(bsdtar, tools.filePath("bsdtar")));
+        QVERIFY(QFile::link(QStandardPaths::findExecutable("tar"), tools.filePath("tar")));
+        const QByteArray path = qgetenv("PATH");
+        const auto restorePath = qScopeGuard([&path] { qputenv("PATH", path); });
+        qputenv("PATH", QFile::encodeName(tools.path()));
         const auto src = d.filePath("source");
         const auto dst = d.filePath("destination");
         QVERIFY(QDir().mkdir(src)); QVERIFY(QDir().mkdir(dst));

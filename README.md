@@ -1,6 +1,6 @@
 # Fine
 
-Fine é o gerenciador de arquivos do Perspicio OS. A versão estável **0.2.1**
+Fine é o gerenciador de arquivos do Perspicio OS. A versão estável **0.2.2**
 utiliza C++17, Qt 6/QML e Perspicio UI, com foco em simplicidade, responsividade
 e privacidade. Licença [MIT](LICENSE).
 
@@ -11,12 +11,16 @@ Perspicio UI da série 0.1 (no mínimo 0.1.5~teste2, anterior a 0.2~).
 Para instalar o pacote local, com o Perspicio UI disponível:
 
 ```sh
-sudo apt install ./fine_0.2.1_amd64.deb
+sudo apt install ./fine_0.2.2_amd64.deb
 ```
 
 O Fine utiliza o UDisks2 do sistema para unidades externas e o libarchive-tools
 para arquivos compactados. Não inicia serviços residentes, não contém
 telemetria e não mantém miniaturas em disco.
+
+Na linha de comando, `fine <pasta>` abre uma pasta e `fine --select=<arquivo>`
+abre a pasta onde o item está, com ele selecionado. O `.desktop` declara
+`X-Perspicio-SelectFile=true`, para outros aplicativos saberem que podem pedir.
 
 ## Compilação e testes
 

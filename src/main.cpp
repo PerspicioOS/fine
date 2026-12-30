@@ -35,6 +35,10 @@ int main(int argc, char *argv[])
     parser.addPositionalArgument(QStringLiteral("pasta"),
                                  QStringLiteral("Pasta (ou arquivo) a mostrar."),
                                  QStringLiteral("[pasta]"));
+    const QCommandLineOption select(QStringLiteral("select"),
+                                    QStringLiteral("Abre a pasta onde o item está, com ele selecionado."),
+                                    QStringLiteral("arquivo ou pasta"));
+    parser.addOption(select);
     parser.process(app);
 
     // Pasta inicial: aceita caminhos e endereços file:// (é assim que outros apps pedem)
@@ -52,6 +56,18 @@ int main(int argc, char *argv[])
         }
     }
 
+    // Item a mostrar na pasta dele. Sem o item, a pasta abre assim mesmo.
+    QString startSelection;
+    if (parser.isSet(select)) {
+        const QUrl url = QUrl::fromUserInput(parser.value(select), QDir::currentPath(), QUrl::AssumeLocalFile);
+        const QString item = url.isLocalFile() ? QDir::cleanPath(QFileInfo(url.toLocalFile()).absoluteFilePath()) : QString();
+        const QFileInfo folder(QFileInfo(item).absolutePath());
+        if (!item.isEmpty() && folder.isDir()) {
+            startPath = folder.absoluteFilePath();
+            startSelection = item;
+        }
+    }
+
     // Estilo "Basic": o mais leve, e deixa o visual todo por conta do Perspicio UI.
     QQuickStyle::setStyle("Basic");
 
@@ -64,6 +80,7 @@ int main(int argc, char *argv[])
     engine.addImageProvider("icon", icons);
     engine.rootContext()->setContextProperty(QStringLiteral("fineIcons"), icons);
     engine.rootContext()->setContextProperty(QStringLiteral("startPath"), startPath);
+    engine.rootContext()->setContextProperty(QStringLiteral("startSelection"), startSelection);
 
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

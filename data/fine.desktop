@@ -13,3 +13,4 @@ StartupWMClass=fine
 Categories=System;FileTools;FileManager;
 MimeType=inode/directory;
 Keywords=files;folders;arquivos;pastas;
+X-Perspicio-SelectFile=true

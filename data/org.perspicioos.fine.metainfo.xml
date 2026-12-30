@@ -39,6 +39,12 @@
     <mediatype>inode/directory</mediatype>
   </provides>
   <releases>
+    <release version="0.2.2" date="2026-12-30">
+      <description>
+        <p>Shows a file already selected in its folder when another application asks.</p>
+        <p xml:lang="pt-BR">Mostra um arquivo já selecionado na pasta dele quando outro aplicativo pede.</p>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-12-29"/>
     <release version="0.2.0" date="2026-12-27"/>
   </releases>

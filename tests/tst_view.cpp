@@ -41,6 +41,60 @@ private slots:
         qmlRegisterType<ThumbnailItem>("Fine", 1, 0, "ThumbnailItem");
         qmlRegisterType<FileProperties>("Fine", 1, 0, "FileProperties");
     }
+    // fine --select: a janela abre na pasta, com o item escolhido e à vista
+    void startSelection_data() {
+        QTest::addColumn<QString>("folder");
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<bool>("found");
+        QTest::newRow("last of many") << "/many" << "z \"last\" $(x) %f 'é'.txt" << true;
+        QTest::newRow("home folder") << "" << "sample.txt" << true;
+        QTest::newRow("folder") << "" << "many" << true;
+        QTest::newRow("missing") << "/many" << "gone.txt" << false;
+        QTest::newRow("hidden") << "/many" << ".hidden" << false;
+    }
+    void startSelection() {
+        QFETCH(QString, folder); QFETCH(QString, name); QFETCH(bool, found);
+        QTemporaryDir d; QVERIFY(d.isValid());
+        const auto home = d.filePath("home");
+        QVERIFY(QDir().mkpath(home + "/many"));
+        const auto touch = [](const QString &path) { QFile f(path); return f.open(QIODevice::WriteOnly); };
+        for (int i = 0; i < 400; ++i) QVERIFY(touch(home + QStringLiteral("/many/file %1.txt").arg(i)));
+        QVERIFY(touch(home + "/many/z \"last\" $(x) %f 'é'.txt") && touch(home + "/many/.hidden") && touch(home + "/sample.txt"));
+        qputenv("HOME", QFile::encodeName(home));
+        qputenv("XDG_DATA_HOME", QFile::encodeName(d.filePath("data")));
+        qputenv("XDG_CONFIG_HOME", QFile::encodeName(d.filePath("config")));
+        QQmlEngine engine;
+        auto imports = engine.importPathList();
+        imports.removeAll(QCoreApplication::applicationDirPath());
+        engine.setImportPathList(imports);
+        auto *icons = new IconProvider;
+        engine.addImageProvider("icon", icons);
+        engine.rootContext()->setContextProperty("fineIcons", icons);
+        engine.rootContext()->setContextProperty("startPath", home + folder);
+        engine.rootContext()->setContextProperty("startSelection", home + folder + u'/' + name);
+        QQmlComponent component(&engine, QUrl::fromLocalFile(QStringLiteral(FINE_QML_DIR "/Main.qml")));
+        QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+        std::unique_ptr<QObject> root(component.create());
+        QVERIFY2(root, qPrintable(component.errorString()));
+        auto *model = root->findChild<TabManager *>()->current();
+        auto *view = root->findChild<QObject *>("fineFileView"); QVERIFY(view);
+        QTRY_VERIFY_WITH_TIMEOUT(!model->loading() && model->rowCount() > 0, 10000);
+        QTRY_COMPARE(root->property("pendingFolder").toString(), QString());
+        QCOMPARE(model->path(), home + folder);
+        const int row = model->indexOfPath(home + folder + u'/' + name);
+        const auto selection = view->property("selection").toList();
+        QCOMPARE(row >= 0, found);
+        if (!found) { QVERIFY(selection.isEmpty()); return; }
+        QCOMPARE(selection, QVariantList{row});
+        auto *list = view->property("activeView").value<QQuickItem *>(); QVERIFY(list);
+        const auto visible = [&] {
+            QQuickItem *item = nullptr;
+            QMetaObject::invokeMethod(list, "itemAtIndex", Q_RETURN_ARG(QQuickItem *, item), Q_ARG(int, row));
+            const qreal y = list->property("contentY").toReal();
+            return item && item->y() >= y - 1 && item->y() + item->height() <= y + list->height() + 1;
+        };
+        QTRY_VERIFY(visible());
+    }
     void mainWindowTabsAndLocation() {
         QTemporaryDir d; QVERIFY(d.isValid());
         const auto home = d.filePath("home"), nested = home + "/nested";
@@ -57,6 +111,7 @@ private slots:
         engine.addImageProvider("icon", icons);
         engine.rootContext()->setContextProperty("fineIcons", icons);
         engine.rootContext()->setContextProperty("startPath", home);
+        engine.rootContext()->setContextProperty("startSelection", QString());
         QQmlComponent component(&engine, QUrl::fromLocalFile(QStringLiteral(FINE_QML_DIR "/Main.qml")));
         QVERIFY2(component.isReady(), qPrintable(component.errorString()));
         std::unique_ptr<QObject> root(component.create());
